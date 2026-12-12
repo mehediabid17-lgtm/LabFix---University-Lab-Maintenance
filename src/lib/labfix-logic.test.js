@@ -44,7 +44,7 @@ test('validateLoginForm enforces @diu.edu.bd email, password length, and valid r
   assert.ok(nonDiu.errors.email);
 
   const shortPw = validateLoginForm({
-    email: 'student@diu.edu.bd',
+    email: '251-35-118@diu.edu.bd',
     password: '123',
     role: 'admin',
   });
@@ -52,7 +52,7 @@ test('validateLoginForm enforces @diu.edu.bd email, password length, and valid r
   assert.ok(shortPw.errors.password);
 
   const badRole = validateLoginForm({
-    email: 'student@diu.edu.bd',
+    email: '251-35-118@diu.edu.bd',
     password: 'password123',
     role: 'guest',
   });
@@ -60,12 +60,12 @@ test('validateLoginForm enforces @diu.edu.bd email, password length, and valid r
   assert.ok(badRole.errors.role);
 
   const ok = validateLoginForm({
-    email: '  Student@DIU.EDU.BD ',
+    email: '  251-35-118@DIU.EDU.BD ',
     password: 'secret123',
     role: 'technician',
   });
   assert.equal(ok.valid, true);
-  assert.equal(ok.normalizedEmail, 'student@diu.edu.bd');
+  assert.equal(ok.normalizedEmail, '251-35-118@diu.edu.bd');
 });
 
 test('validateComplaintSubmission rejects missing required fields with clear messages', () => {

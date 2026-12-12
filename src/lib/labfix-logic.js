@@ -29,7 +29,7 @@ export function validateLoginForm(input) {
   const role = input?.role;
 
   if (!email) {
-    errors.email = 'Enter your DIU university email address (e.g., student@diu.edu.bd).';
+    errors.email = 'Enter your DIU university email address (e.g., 251-35-118@diu.edu.bd).';
   } else if (!email.includes('@')) {
     errors.email = 'Enter a valid email address ending with @diu.edu.bd.';
   } else if (!isAllowedDiuEmail(email)) {
@@ -37,7 +37,7 @@ export function validateLoginForm(input) {
   }
 
   if (!password) {
-    errors.password = 'Enter your password.';
+    errors.password = 'Enter your DIU email password.';
   } else if (password.length < 6) {
     errors.password = 'Password must be at least 6 characters long.';
   }
