@@ -453,12 +453,12 @@
 
                 <div class="grid-2">
                   <div>
-                    <label for="report-lab-select" class="field-label">Laboratory</label>
-                    <select id="report-lab-select" class="select"></select>
+                    <label for="report-lab-input" class="field-label">Laboratory Code / Room</label>
+                    <input id="report-lab-input" type="text" placeholder="AB4-611" class="input input-mono" />
                     <p id="err-report-lab" class="field-error" hidden></p>
                   </div>
                   <div>
-                    <label for="report-pc-select" class="field-label">PC Number</label>
+                    <label for="report-pc-select" class="field-label">PC Number (01 - 25)</label>
                     <select id="report-pc-select" class="select input-mono"></select>
                     <p id="err-report-pc" class="field-error" hidden></p>
                   </div>
@@ -734,21 +734,16 @@
             <form id="add-lab-form" class="card stack-sm" hidden>
               <h2 class="card-title">Create New Laboratory</h2>
               <p id="err-lab-form" class="field-error" hidden></p>
-              <div class="grid-5">
+              <div class="grid-3">
                 <div>
-                  <label for="new-lab-code" class="field-label">Room Code</label>
-                  <input id="new-lab-code" type="text" placeholder="AB4-305" class="input input-mono" />
+                  <label for="new-lab-code" class="field-label">Laboratory Code / Room</label>
+                  <input id="new-lab-code" type="text" placeholder="AB4-611" class="input input-mono" />
                   <p id="err-lab-code" class="field-error" hidden></p>
                 </div>
-                <div class="span-2">
+                <div>
                   <label for="new-lab-name" class="field-label">Laboratory Name</label>
                   <input id="new-lab-name" type="text" placeholder="Cybersecurity &amp; Forensics Lab" class="input" />
                   <p id="err-lab-name" class="field-error" hidden></p>
-                </div>
-                <div>
-                  <label for="new-lab-building" class="field-label">Building &amp; Floor</label>
-                  <input id="new-lab-building" type="text" placeholder="Knowledge Tower · Floor 3" class="input" />
-                  <p id="err-lab-building" class="field-error" hidden></p>
                 </div>
                 <div>
                   <label for="new-lab-capacity" class="field-label">Capacity</label>
@@ -773,9 +768,9 @@
               <p id="err-pc-form" class="field-error" hidden></p>
               <div class="grid-3">
                 <div>
-                  <label for="new-pc-code" class="field-label">Unique PC Code</label>
-                  <input id="new-pc-code" type="text" placeholder="DIU-L101-PC07" class="input input-mono" />
-                  <p id="err-pc-code" class="field-error" hidden></p>
+                  <label for="new-pc-number" class="field-label">PC Number (01 - 25)</label>
+                  <select id="new-pc-number" class="select input-mono"></select>
+                  <p id="err-pc-number" class="field-error" hidden></p>
                 </div>
                 <div>
                   <label for="new-pc-lab" class="field-label">Laboratory</label>
@@ -1078,7 +1073,7 @@
 
           <div>
             <label for="profile-fullname" class="field-label">Full Name</label>
-            <input id="profile-fullname" type="text" placeholder="e.g., Mehedi Hasan Abid" class="input" />
+            <input id="profile-fullname" type="text" placeholder="e.g., Supranto Kermaker" class="input" />
           </div>
 
           <div class="grid-2">

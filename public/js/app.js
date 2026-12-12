@@ -8,6 +8,7 @@ import {
   computeLabAnalytics,
   filterComplaints,
   formatRelativeTime,
+  getPcNumbersList,
   isAllowedDiuEmail,
   isValidRole,
   resolveComputerByQrInput,
@@ -673,19 +674,18 @@ function renderStudentPortal() {
     pcGrid.replaceChildren(...pcCards);
   }
 
-  // Form selects
-  populateSelect(
-    $('report-lab-select'),
-    state.labs.map((l) => ({ value: l.id, label: `${l.code} — ${l.name}` })),
-    state.studentLabId,
-  );
+  // Form inputs
+  const currentSelectedLab = labsById.get(state.studentLabId);
+  if ($('report-lab-input')) {
+    $('report-lab-input').value = currentSelectedLab?.code ?? '';
+  }
   populateSelect(
     $('report-pc-select'),
     [
-      { value: '', label: 'Select workstation...' },
-      ...computersInLab.map((pc) => ({ value: pc.id, label: `${pc.pcCode} (${pc.seatLabel})` })),
+      { value: '', label: 'Select PC Number...' },
+      ...getPcNumbersList().map((n) => ({ value: n, label: `PC${n}` })),
     ],
-    state.studentComputerId,
+    state.studentPcNumber,
   );
 
   // My complaints view
@@ -904,6 +904,13 @@ function renderAdminDashboard() {
   // Assets view
   $('add-lab-form').hidden = !state.showAddLab;
   $('add-pc-form').hidden = !state.showAddComputer;
+  if ($('new-pc-number')) {
+    populateSelect(
+      $('new-pc-number'),
+      getPcNumbersList().map((n) => ({ value: n, label: `PC${n}` })),
+      $('new-pc-number').value || '01',
+    );
+  }
   populateSelect(
     $('new-pc-lab'),
     state.labs.map((l) => ({ value: l.id, label: `${l.code} — ${l.name}` })),
@@ -1528,11 +1535,28 @@ function bindEvents() {
     if (state.studentComputerId) openQrModal(Number(state.studentComputerId));
   });
 
-  $('report-lab-select').addEventListener('change', (e) => {
-    handleStudentSelectLab(Number(e.target.value));
+  $('report-lab-input').addEventListener('input', (e) => {
+    const val = e.target.value.trim().toUpperCase();
+    const matchLab = state.labs.find(
+      (l) => l.code.toUpperCase() === val || l.code.toUpperCase().includes(val),
+    );
+    if (matchLab) {
+      state.studentLabId = matchLab.id;
+      const firstPc = state.computers.find((pc) => pc.labId === matchLab.id);
+      state.studentComputerId = firstPc ? firstPc.id : '';
+      renderStudentPortal();
+    }
   });
   $('report-pc-select').addEventListener('change', (e) => {
-    state.studentComputerId = e.target.value ? Number(e.target.value) : '';
+    const pcNum = e.target.value;
+    state.studentPcNumber = pcNum;
+    if (!pcNum) {
+      state.studentComputerId = '';
+    } else {
+      const computersInLab = state.computers.filter((pc) => pc.labId === Number(state.studentLabId));
+      const targetPc = computersInLab.find((pc) => pc.pcCode.toUpperCase().includes(`PC${pcNum}`));
+      state.studentComputerId = targetPc ? targetPc.id : '';
+    }
     renderStudentPortal();
   });
 
@@ -1549,8 +1573,16 @@ function bindEvents() {
     const title = $('report-title').value;
     const description = $('report-description').value;
 
+    const labInputVal = $('report-lab-input').value.trim();
+    const labsById = getLabsById();
+    const matchedLab =
+      state.labs.find((l) => l.code.toUpperCase() === labInputVal.toUpperCase()) ||
+      labsById.get(state.studentLabId) ||
+      state.labs[0];
+    const labId = matchedLab ? matchedLab.id : state.studentLabId;
+
     const validation = validateComplaintSubmission({
-      labId: state.studentLabId,
+      labId,
       computerId: state.studentComputerId,
       category,
       priority,
@@ -1680,33 +1712,31 @@ function bindEvents() {
 
   $('add-lab-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const code = $('new-lab-code').value;
-    const name = $('new-lab-name').value;
-    const building = $('new-lab-building').value;
+    const code = $('new-lab-code').value.trim();
+    const name = $('new-lab-name').value.trim();
     const capacity = Number($('new-lab-capacity').value);
     const leadTechnicianName = $('new-lab-tech').value;
 
     const validation = validateLabForm(
-      { code, name, building, capacity, leadTechnicianName },
+      { code, name, capacity, leadTechnicianName },
       state.labs,
     );
     $('err-lab-code').hidden = !validation.errors.code;
     $('err-lab-code').textContent = validation.errors.code ?? '';
     $('err-lab-name').hidden = !validation.errors.name;
     $('err-lab-name').textContent = validation.errors.name ?? '';
-    $('err-lab-building').hidden = !validation.errors.building;
-    $('err-lab-building').textContent = validation.errors.building ?? '';
     $('err-lab-form').hidden = true;
     if (!validation.valid) return;
 
+    const formattedCode = validation.formattedCode;
+    const building = formattedCode.split(/[-–]/)[0]?.trim().toUpperCase() || 'AB4';
     const btn = $('save-lab-btn');
     btn.disabled = true;
     btn.textContent = 'Saving...';
     try {
-      await createLab({ code, name, building, capacity, leadTechnicianName });
+      await createLab({ code: formattedCode, name, building, capacity, leadTechnicianName });
       $('new-lab-code').value = '';
       $('new-lab-name').value = '';
-      $('new-lab-building').value = '';
       state.showAddLab = false;
       renderAll();
     } catch (err) {
@@ -1721,8 +1751,10 @@ function bindEvents() {
 
   $('add-pc-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const pcCode = $('new-pc-code').value;
+    const pcNumber = $('new-pc-number').value;
     const labId = Number($('new-pc-lab').value);
+    const lab = state.labs.find((l) => l.id === labId);
+    const labCode = lab?.code ?? 'AB1 - 101';
     const seatLabel = $('new-pc-seat').value;
     const cpu = $('new-pc-cpu').value;
     const ram = $('new-pc-ram').value;
@@ -1730,22 +1762,24 @@ function bindEvents() {
     const os = $('new-pc-os').value;
 
     const validation = validateComputerForm(
-      { pcCode, labId, seatLabel, cpu, ram, storage, os },
+      { pcNumber, labCode, labId, seatLabel, cpu, ram, storage, os },
       state.computers,
     );
-    $('err-pc-code').hidden = !validation.errors.pcCode;
-    $('err-pc-code').textContent = validation.errors.pcCode ?? '';
+    $('err-pc-number').hidden = !validation.errors.pcNumber;
+    $('err-pc-number').textContent = validation.errors.pcNumber ?? '';
     $('err-pc-seat').hidden = !validation.errors.seatLabel;
     $('err-pc-seat').textContent = validation.errors.seatLabel ?? '';
     $('err-pc-form').hidden = true;
     if (!validation.valid) return;
 
+    const pcCode = validation.pcCode;
+    const qrToken = validation.qrToken;
+
     const btn = $('save-pc-btn');
     btn.disabled = true;
     btn.textContent = 'Registering...';
     try {
-      await createComputer({ pcCode, labId, seatLabel, cpu, ram, storage, os });
-      $('new-pc-code').value = '';
+      await createComputer({ pcCode, qrToken, labId, seatLabel, cpu, ram, storage, os });
       $('new-pc-seat').value = '';
       state.showAddComputer = false;
       renderAll();

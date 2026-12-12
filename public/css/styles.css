@@ -4,9 +4,11 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
   --bg-page: #d6d3cd;
-  --surface-card: #ffffff;
-  --surface-inset: #f8fafc;
-  --border-crisp: #cbd5e1;
+  --surface-card: rgba(255, 255, 255, 0.38);
+  --surface-card-subtle: rgba(255, 255, 255, 0.32);
+  --surface-inset: rgba(255, 255, 255, 0.20);
+  --border-crisp: rgba(255, 255, 255, 0.45);
+  --glass-shadow: 0 8px 32px rgba(15, 23, 42, 0.15);
 
   --slate-50: #f8fafc;
   --slate-100: #f1f5f9;
@@ -176,6 +178,9 @@ button {
 
 /* Landing & Login Screen */
 .login-page {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   min-height: 100vh;
   background-color: var(--bg-page);
   display: flex;
@@ -184,25 +189,50 @@ button {
   padding: 2.5rem 1.5rem;
 }
 
+.login-page::before,
+.app-shell::before {
+  content: "";
+  position: fixed;
+  inset: -24px;
+  background-image: url("/assets/diu-campus-bg.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  filter: blur(5px);
+  opacity: 0.7;
+  pointer-events: none;
+  z-index: 0;
+}
+
 .login-container {
+  position: relative;
+  z-index: 1;
   width: 100%;
   max-width: 1080px;
   display: grid;
   grid-template-columns: 1fr;
-  gap: 2.5rem;
-  align-items: center;
+  gap: 2rem;
+  align-items: stretch;
 }
 
 @media (min-width: 960px) {
   .login-container {
     grid-template-columns: 1.05fr 0.95fr;
-    gap: 4.5rem;
+    gap: 2.5rem;
   }
 }
 
 .login-intro {
+  background: var(--surface-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-crisp);
+  box-shadow: var(--glass-shadow);
+  border-radius: 0.875rem;
+  padding: 2.25rem;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 1.5rem;
 }
 
@@ -300,7 +330,10 @@ button {
 
 .login-card {
   background: var(--surface-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-crisp);
+  box-shadow: var(--glass-shadow);
   border-radius: 0.875rem;
   padding: 2.25rem;
 }
@@ -334,6 +367,8 @@ button {
   border-radius: 0.625rem;
   border: 1px solid var(--border-crisp);
   background: var(--surface-inset);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -342,7 +377,7 @@ button {
 
 .login-role-btn:hover {
   border-color: var(--slate-700);
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.75);
 }
 
 .login-role-btn.is-active {
@@ -424,6 +459,9 @@ button {
 
 /* App Shell Layout */
 .app-shell {
+  position: relative;
+  overflow-x: clip;
+  isolation: isolate;
   min-height: 100vh;
   display: flex;
   background-color: var(--bg-page);
@@ -471,8 +509,11 @@ button {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--surface-card);
+  background: rgba(255, 255, 255, 0.42);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border-right: 1px solid var(--border-crisp);
+  box-shadow: 4px 0 24px rgba(15, 23, 42, 0.08);
 }
 
 .sidebar-brand {
@@ -560,7 +601,9 @@ button {
   padding: 0.75rem 0.875rem;
   border-radius: 0.5rem;
   border: 1px solid var(--border-crisp);
-  background: var(--surface-card);
+  background: var(--surface-inset);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   gap: 0.625rem;
@@ -568,7 +611,7 @@ button {
 }
 
 .profile-card-btn:hover {
-  background: var(--slate-100);
+  background: rgba(255, 255, 255, 0.75);
   border-color: var(--slate-700);
 }
 
@@ -633,6 +676,8 @@ button {
 
 /* Main Column & Topbar */
 .workspace-main-col {
+  position: relative;
+  z-index: 1;
   flex: 1;
   min-width: 0;
   display: flex;
@@ -644,7 +689,10 @@ button {
   top: 0;
   z-index: 30;
   background: var(--surface-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--border-crisp);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
   padding: 0 1.5rem;
   height: 4rem;
   display: flex;
@@ -802,8 +850,11 @@ button {
   z-index: 40;
   width: 21rem;
   max-width: calc(100vw - 2rem);
-  background: var(--surface-card);
-  border: 1px solid var(--border-crisp);
+  background: rgba(255, 255, 255, 0.52);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.16);
   border-radius: 0.75rem;
   overflow: hidden;
 }
@@ -1001,11 +1052,17 @@ button {
 }
 
 .section-header {
+  background: var(--surface-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border-crisp);
+  box-shadow: var(--glass-shadow);
+  border-radius: 0.75rem;
+  padding: 1.5rem 1.75rem;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 1rem;
-  padding-bottom: 0.25rem;
 }
 
 @media (min-width: 640px) {
@@ -1032,7 +1089,10 @@ button {
 /* Cards & Grids */
 .card {
   background: var(--surface-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-crisp);
+  box-shadow: var(--glass-shadow);
   border-radius: 0.75rem;
   padding: 1.75rem;
 }
@@ -1238,13 +1298,15 @@ button {
 }
 
 .btn-outline {
-  background: var(--surface-card);
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   color: var(--slate-900);
-  border-color: var(--border-crisp);
+  border-color: rgba(255, 255, 255, 0.65);
 }
 
 .btn-outline:hover:not(:disabled) {
-  background: var(--slate-100);
+  background: rgba(255, 255, 255, 0.85);
   border-color: var(--slate-700);
 }
 
@@ -1367,11 +1429,14 @@ button {
   width: 100%;
   padding: 0.5625rem 0.8125rem;
   font-size: 0.875rem;
+  font-weight: 500;
   color: var(--slate-900);
-  background: var(--surface-card);
-  border: 1px solid var(--border-crisp);
+  background: var(--surface-inset);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.65);
   border-radius: 0.5rem;
-  transition: border-color 150ms, box-shadow 150ms;
+  transition: border-color 150ms, box-shadow 150ms, background-color 150ms;
 }
 
 .input::placeholder,
@@ -1384,6 +1449,7 @@ button {
 .select:focus,
 .textarea:focus {
   outline: none;
+  background: rgba(255, 255, 255, 0.75);
   border-color: var(--blue-700);
   box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.2);
 }
@@ -1483,7 +1549,10 @@ button {
 /* Filter Bars, Tabs & PC Grid */
 .filter-bar {
   background: var(--surface-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-crisp);
+  box-shadow: var(--glass-shadow);
   border-radius: 0.75rem;
   padding: 1rem 1.25rem;
   display: flex;
@@ -1520,7 +1589,9 @@ button {
   align-items: center;
   gap: 0.25rem;
   padding: 0.25rem;
-  background: var(--slate-100);
+  background: var(--surface-inset);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 1px solid var(--border-crisp);
   border-radius: 0.5rem;
 }
@@ -1567,13 +1638,15 @@ button {
   padding: 0.875rem 1rem;
   border-radius: 0.75rem;
   border: 1px solid var(--border-crisp);
-  background: var(--surface-card);
+  background: var(--surface-inset);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   transition: border-color 150ms, background-color 150ms, box-shadow 150ms;
 }
 
 .pc-card:hover {
   border-color: var(--slate-700);
-  background: var(--surface-inset);
+  background: rgba(255, 255, 255, 0.75);
 }
 
 .pc-card.is-selected {
@@ -1667,7 +1740,10 @@ button {
 /* Lists & Tables */
 .card-list {
   background: var(--surface-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-crisp);
+  box-shadow: var(--glass-shadow);
   border-radius: 0.75rem;
   overflow: hidden;
 }
@@ -2079,7 +2155,10 @@ button {
 /* Empty States */
 .empty-card {
   background: var(--surface-card);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   border: 1px solid var(--border-crisp);
+  box-shadow: var(--glass-shadow);
   border-radius: 0.75rem;
   padding: 2.75rem;
   text-align: center;
@@ -2141,13 +2220,18 @@ button {
   align-items: center;
   justify-content: center;
   background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   padding: 1.25rem;
 }
 
 .modal-dialog {
   width: 100%;
-  background: var(--surface-card);
-  border: 1px solid var(--border-crisp);
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.22);
   border-radius: 0.75rem;
   overflow: hidden;
 }
@@ -2268,6 +2352,8 @@ button {
 .qr-card {
   padding: 0.875rem;
   background: var(--surface-inset);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 1px solid var(--border-crisp);
   border-radius: 0.75rem;
   display: flex;
@@ -2278,7 +2364,7 @@ button {
 }
 
 .qr-svg {
-  background: #ffffff;
+  background: rgba(255, 255, 255, 0.9);
   border: 1px solid var(--border-crisp);
   border-radius: 0.5rem;
   display: block;

@@ -107,11 +107,11 @@ test('validateComplaintSubmission passes when all required fields are valid', ()
 });
 
 test('resolveComputerByQrInput matches QR tokens and plain PC codes case-insensitively', () => {
-  const byToken = resolveComputerByQrInput(SEED_COMPUTERS, 'labfix:diu-l101-pc04');
-  assert.equal(byToken?.pcCode, 'DIU-L101-PC04');
+  const byToken = resolveComputerByQrInput(SEED_COMPUTERS, 'labfix:ab1-101-pc04');
+  assert.equal(byToken?.pcCode, 'AB1 - 101 - PC04');
 
-  const byCode = resolveComputerByQrInput(SEED_COMPUTERS, 'diu-l204-pc02');
-  assert.equal(byCode?.pcCode, 'DIU-L204-PC02');
+  const byCode = resolveComputerByQrInput(SEED_COMPUTERS, 'ab2-204-pc02');
+  assert.equal(byCode?.pcCode, 'AB2 - 204 - PC02');
 
   const missing = resolveComputerByQrInput(SEED_COMPUTERS, 'UNKNOWN-PC99');
   assert.equal(missing, null);
@@ -163,7 +163,7 @@ test('filterComplaints filters by status, lab, and search query', () => {
   const searchMatches = filterComplaints(
     SEED_COMPLAINTS,
     {
-      search: 'DIU-L101-PC04',
+      search: 'AB1 - 101 - PC04',
       labId: 'all',
       status: 'all',
       priority: 'all',
@@ -191,11 +191,10 @@ test('computeLabAnalytics aggregates counts accurately across labs and categorie
 test('validateLabForm prevents duplicate room codes', () => {
   const duplicate = validateLabForm(
     {
-      code: 'AB4-101',
+      code: 'AB1 - 101',
       name: 'Duplicate Lab',
-      building: 'Knowledge Tower',
       capacity: 30,
-      leadTechnicianName: 'Abdullah Al Nafi',
+      leadTechnicianName: 'Supranto Kermaker',
     },
     SEED_LABS,
   );

@@ -8,6 +8,12 @@ export const ROLE_LABELS = {
   technician: 'Technician',
 };
 
+export const ALLOWED_BUILDINGS = ['AB1', 'AB2', 'AB3', 'AB4'];
+
+export function getPcNumbersList() {
+  return Array.from({ length: 25 }, (_, i) => String(i + 1).padStart(2, '0'));
+}
+
 export function isValidRole(role) {
   return typeof role === 'string' && ALLOWED_ROLES.includes(role);
 }
@@ -78,9 +84,8 @@ export const COMPLAINT_STATUSES = [
 ];
 
 export const TECHNICIAN_ROSTER = [
-  { name: 'Abdullah Al Nafi', specialty: 'Hardware & OS Maintenance', id: 'TECH-426' },
-  { name: 'Tariqul Islam', specialty: 'Networking & Lab Systems', id: 'TECH-312' },
-  { name: 'Nusrat Jahan', specialty: 'Software & IDE Environment', id: 'TECH-289' },
+  { name: 'Mehedi Hasan Abid', specialty: 'Hardware & OS Maintenance', id: 'TECH-426' },
+  { name: 'Supranto Kermaker', specialty: 'Networking & Software Systems', id: 'TECH-289' },
 ];
 
 export function validateComplaintSubmission(input) {
@@ -116,65 +121,68 @@ export function validateComplaintSubmission(input) {
 
 export function validateLabForm(input, existingLabs) {
   const errors = {};
-  const normalizedCode = input.code.trim().toUpperCase();
+  const code = typeof input.code === 'string' ? input.code.trim() : '';
+  const formattedCode = code;
 
-  if (!normalizedCode || normalizedCode.length < 3) {
-    errors.code = 'Enter a valid lab room code (e.g., AB4-101).';
-  } else if (existingLabs.some((lab) => lab.code.toUpperCase() === normalizedCode)) {
-    errors.code = `Lab code ${normalizedCode} already exists.`;
+  if (!code) {
+    errors.code = 'Enter laboratory code / room (e.g., AB4-611).';
+  } else if (existingLabs.some((lab) => lab.code.toUpperCase() === formattedCode.toUpperCase())) {
+    errors.code = `Laboratory code ${formattedCode} already exists.`;
   }
 
-  if (input.name.trim().length < 3) {
+  if (!input.name || input.name.trim().length < 3) {
     errors.name = 'Enter the laboratory name.';
-  }
-  if (input.building.trim().length < 3) {
-    errors.building = 'Enter building and floor details.';
   }
   if (!Number.isFinite(input.capacity) || input.capacity < 1 || input.capacity > 200) {
     errors.capacity = 'Capacity must be between 1 and 200 workstations.';
   }
-  if (!input.leadTechnicianName.trim()) {
+  if (!input.leadTechnicianName?.trim()) {
     errors.leadTechnicianName = 'Assign a lead technician.';
   }
 
   return {
     valid: Object.keys(errors).length === 0,
     errors,
+    formattedCode,
   };
 }
 
 export function validateComputerForm(input, existingComputers) {
   const errors = {};
-  const normalizedCode = input.pcCode.trim().toUpperCase();
+  const pcNumber = input.pcNumber;
+  const pcCode = `${input.labCode} - PC${pcNumber}`;
+  const qrToken = `LABFIX:${pcCode.replace(/\s+/g, '')}`;
 
-  if (!normalizedCode || normalizedCode.length < 4) {
-    errors.pcCode = 'Enter a unique PC asset code (e.g., DIU-L101-PC09).';
-  } else if (existingComputers.some((pc) => pc.pcCode.toUpperCase() === normalizedCode)) {
-    errors.pcCode = `PC code ${normalizedCode} is already registered.`;
+  if (!pcNumber) {
+    errors.pcNumber = 'Select a PC number from 01 to 25.';
+  } else if (existingComputers.some((pc) => pc.pcCode.toUpperCase() === pcCode.toUpperCase())) {
+    errors.pcCode = `Workstation ${pcCode} is already registered.`;
   }
 
   if (!input.labId) {
     errors.labId = 'Select a laboratory.';
   }
-  if (!input.seatLabel.trim()) {
+  if (!input.seatLabel?.trim()) {
     errors.seatLabel = 'Enter seat or row location.';
   }
-  if (!input.cpu.trim()) {
+  if (!input.cpu?.trim()) {
     errors.cpu = 'Specify CPU model.';
   }
-  if (!input.ram.trim()) {
+  if (!input.ram?.trim()) {
     errors.ram = 'Specify RAM capacity.';
   }
-  if (!input.storage.trim()) {
+  if (!input.storage?.trim()) {
     errors.storage = 'Specify storage configuration.';
   }
-  if (!input.os.trim()) {
+  if (!input.os?.trim()) {
     errors.os = 'Specify operating system.';
   }
 
   return {
     valid: Object.keys(errors).length === 0,
     errors,
+    pcCode,
+    qrToken,
   };
 }
 
@@ -190,6 +198,7 @@ export function resolveComputerByQrInput(computers, rawInput) {
     computers.find(
       (pc) =>
         pc.qrToken.toUpperCase() === normalized ||
+        pc.pcCode.toUpperCase().replace(/\s+/g, '') === cleanCode.replace(/\s+/g, '') ||
         pc.pcCode.toUpperCase() === cleanCode,
     ) ?? null
   );
