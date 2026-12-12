@@ -1,0 +1,1715 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>LabFix — Computer Lab Issue &amp; Maintenance System</title>
+    <meta
+      name="description"
+      content="University computer lab issue reporting, QR workstation identification, department administration dashboard, and technician maintenance workbench."
+    />
+    <meta property="og:title" content="LabFix — Computer Lab Issue &amp; Maintenance System" />
+    <meta
+      property="og:description"
+      content="University computer lab issue reporting, QR workstation identification, department administration dashboard, and technician maintenance workbench."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.ico" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/css/styles.css" />
+  </head>
+  <body>
+    <!-- ==================== LANDING & LOGIN SCREEN (FIRST SCREEN) ==================== -->
+    <section id="login-screen" class="login-page" aria-label="LabFix University Sign In">
+      <div class="login-container">
+        <div class="login-intro">
+          <div class="login-brand-row">
+            <span class="login-brand-mark" aria-hidden="true">LF</span>
+            <div>
+              <span class="login-brand-name">LabFix</span>
+              <span class="login-brand-org">Daffodil International University</span>
+            </div>
+          </div>
+
+          <h1 class="login-headline">Computer Lab Issue &amp; Maintenance Portal</h1>
+          <p class="login-lead">
+            Report workstation hardware or software issues, assign technicians across campus laboratories, and track repair progress from one unified system.
+          </p>
+
+          <div class="login-portals-list">
+            <div class="login-portal-row">
+              <span class="login-portal-index">01</span>
+              <div>
+                <h2 class="login-portal-title">Student Portal</h2>
+                <p class="login-portal-desc">Scan or look up your lab PC, submit technical tickets, and follow real-time repair updates.</p>
+              </div>
+            </div>
+            <div class="login-portal-row">
+              <span class="login-portal-index">02</span>
+              <div>
+                <h2 class="login-portal-title">Department Admin</h2>
+                <p class="login-portal-desc">Monitor lab health metrics, triage incoming tickets, assign technicians, and manage PC assets.</p>
+              </div>
+            </div>
+            <div class="login-portal-row">
+              <span class="login-portal-index">03</span>
+              <div>
+                <h2 class="login-portal-title">Technician Workbench</h2>
+                <p class="login-portal-desc">Diagnose assigned workstations, log parts and solutions, and mark repairs resolved.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="login-card">
+          <div class="login-card-header">
+            <h2 class="login-card-title">Sign in to LabFix</h2>
+            <p class="login-card-subtitle">Select your portal role and enter your @diu.edu.bd email.</p>
+          </div>
+
+          <form id="login-form" novalidate class="stack-md">
+            <div>
+              <span class="field-label">Select Role</span>
+              <div id="login-role-selector" class="login-role-grid" role="group" aria-label="Select login role">
+                <button type="button" class="login-role-btn is-active" data-role="student" aria-pressed="true">
+                  <span class="login-role-name">Student</span>
+                  <span class="login-role-hint">Report &amp; track issues</span>
+                </button>
+                <button type="button" class="login-role-btn" data-role="admin" aria-pressed="false">
+                  <span class="login-role-name">Admin</span>
+                  <span class="login-role-hint">Triage &amp; manage labs</span>
+                </button>
+                <button type="button" class="login-role-btn" data-role="technician" aria-pressed="false">
+                  <span class="login-role-name">Technician</span>
+                  <span class="login-role-hint">Repair workbench</span>
+                </button>
+              </div>
+              <p id="err-login-role" class="field-error" hidden></p>
+            </div>
+
+            <div>
+              <label for="login-email" class="field-label">University Email (@diu.edu.bd)</label>
+              <input
+                id="login-email"
+                type="email"
+                autocomplete="email"
+                placeholder="student@diu.edu.bd"
+                class="input"
+              />
+              <p id="err-login-email" class="field-error" hidden></p>
+            </div>
+
+            <div>
+              <label for="login-password" class="field-label">Password</label>
+              <div class="password-input-wrap">
+                <input
+                  id="login-password"
+                  type="password"
+                  autocomplete="current-password"
+                  placeholder="Enter at least 6 characters"
+                  class="input password-input"
+                />
+                <button
+                  type="button"
+                  id="login-toggle-pw"
+                  class="password-toggle-btn"
+                  aria-label="Show password"
+                >
+                  Show
+                </button>
+              </div>
+              <p id="err-login-password" class="field-error" hidden></p>
+            </div>
+
+            <p id="login-submit-error" role="alert" class="form-alert-error" hidden></p>
+
+            <button type="submit" id="login-submit-btn" class="btn btn-primary btn-block">
+              Sign in as Student
+            </button>
+
+            <div class="login-helper-footer">
+              <span class="login-helper-label">Sample DIU emails:</span>
+              <div class="login-preset-row">
+                <button type="button" class="btn-link-inline login-preset-btn" data-role="student" data-email="student@diu.edu.bd">
+                  student@diu.edu.bd
+                </button>
+                <span aria-hidden="true">·</span>
+                <button type="button" class="btn-link-inline login-preset-btn" data-role="admin" data-email="admin@diu.edu.bd">
+                  admin@diu.edu.bd
+                </button>
+                <span aria-hidden="true">·</span>
+                <button type="button" class="btn-link-inline login-preset-btn" data-role="technician" data-email="tech@diu.edu.bd">
+                  tech@diu.edu.bd
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== AUTHENTICATED WORKSPACE SHELL ==================== -->
+    <div id="app-shell" class="app-shell" hidden>
+      <!-- Desktop Sidebar -->
+      <aside class="desktop-sidebar" id="desktop-sidebar">
+        <div class="sidebar-panel" id="sidebar-panel-template-host">
+          <div class="sidebar-brand">
+            <div>
+              <span class="brand-title">LabFix</span>
+              <p class="brand-subtitle">DIU Lab Maintenance</p>
+            </div>
+            <button
+              type="button"
+              id="mobile-nav-close-btn"
+              aria-label="Close navigation menu"
+              class="icon-btn mobile-only"
+            >
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <nav aria-label="Primary Sidebar Navigation" class="sidebar-nav" id="sidebar-nav"></nav>
+
+          <div class="sidebar-footer">
+            <button type="button" id="open-profile-btn" class="profile-card-btn">
+              <svg class="icon-lg text-slate-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <circle cx="12" cy="10" r="3" />
+                <path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662" />
+              </svg>
+              <div class="profile-card-meta">
+                <p class="profile-card-name" id="sidebar-profile-name">DIU User</p>
+                <p class="profile-card-status" id="sidebar-profile-email">user@diu.edu.bd</p>
+              </div>
+              <span class="role-badge" id="sidebar-role-badge">Student</span>
+            </button>
+
+            <button type="button" id="sidebar-logout-btn" class="btn btn-outline btn-xs btn-block-left">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" x2="9" y1="12" y2="12" />
+              </svg>
+              <span>Logout</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Mobile Slide-Over Backdrop -->
+      <div id="mobile-nav-backdrop" class="mobile-nav-backdrop" hidden></div>
+
+      <!-- Main Workspace Column -->
+      <div class="workspace-main-col">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button
+              type="button"
+              id="mobile-nav-open-btn"
+              aria-label="Open navigation menu"
+              class="icon-btn mobile-only"
+            >
+              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" x2="20" y1="12" y2="12" />
+                <line x1="4" x2="20" y1="6" y2="6" />
+                <line x1="4" x2="20" y1="18" y2="18" />
+              </svg>
+            </button>
+
+            <nav aria-label="Breadcrumb" class="breadcrumb">
+              <span class="breadcrumb-brand">LabFix</span>
+              <span class="breadcrumb-sep" aria-hidden="true">/</span>
+              <span class="breadcrumb-role" id="breadcrumb-role">Student Portal</span>
+              <span class="breadcrumb-sep hide-sm" aria-hidden="true">/</span>
+              <span class="breadcrumb-view" id="breadcrumb-view">Report Issue</span>
+            </nav>
+          </div>
+
+          <div class="topbar-right">
+            <div class="topbar-user-meta">
+              <span class="topbar-user-email" id="topbar-user-email">user@diu.edu.bd</span>
+              <span class="role-badge" id="topbar-role-badge">Student</span>
+            </div>
+
+            <button
+              type="button"
+              id="notifications-toggle-btn"
+              aria-label="Notifications"
+              aria-expanded="false"
+              class="bell-btn"
+            >
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+              </svg>
+              <span id="notifications-badge" class="bell-badge tabular-nums" hidden>0</span>
+            </button>
+
+            <button type="button" id="topbar-logout-btn" class="btn btn-outline btn-xs">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" x2="9" y1="12" y2="12" />
+              </svg>
+              <span>Logout</span>
+            </button>
+
+            <!-- Notification Popover -->
+            <div
+              id="notifications-popover"
+              class="notif-popover"
+              role="region"
+              aria-label="Notifications"
+              hidden
+            >
+              <div class="notif-header">
+                <div class="notif-title-wrap">
+                  <svg class="icon-sm text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                    <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+                  </svg>
+                  <h3 class="notif-title" id="notif-header-count">Notifications (0 unread)</h3>
+                </div>
+                <div class="notif-actions">
+                  <button type="button" id="mark-all-read-btn" class="btn-link-sm" hidden>
+                    <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M20 6 9 17l-5-5" />
+                    </svg>
+                    <span>Mark all read</span>
+                  </button>
+                  <button
+                    type="button"
+                    id="notifications-close-btn"
+                    aria-label="Close notifications"
+                    class="icon-btn-sm"
+                  >
+                    <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M18 6 6 18" />
+                      <path d="m6 6 12 12" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <div id="notifications-list" class="notif-list"></div>
+              <p id="notifications-empty" class="notif-empty" hidden>
+                No notifications yet. Updates on complaint assignments and repairs appear here.
+              </p>
+            </div>
+          </div>
+        </header>
+
+        <main class="main-container">
+          <!-- Error Banner -->
+          <div id="banner-error" role="alert" class="banner-error" hidden>
+            <span id="banner-error-text"></span>
+            <button type="button" id="banner-error-dismiss" class="banner-dismiss-btn">Dismiss</button>
+          </div>
+
+          <!-- Loading Skeleton -->
+          <div id="loading-cloud" class="loading-skeleton" aria-busy="true" aria-label="Loading workspace" hidden>
+            <div class="skeleton-bar skeleton-sm"></div>
+            <div class="skeleton-bar skeleton-lg"></div>
+          </div>
+
+          <!-- ==================== STUDENT PORTAL: REPORT ISSUE ==================== -->
+          <section id="view-student-report" aria-label="Report Laboratory Computer Issue" class="view-section">
+            <div class="section-header">
+              <div>
+                <h1 class="page-title">Report a Computer Lab Issue</h1>
+                <p class="page-subtitle">
+                  Select your laboratory workstation or scan its QR asset ID to file a maintenance ticket.
+                </p>
+              </div>
+              <button type="button" id="student-goto-complaints-btn" class="btn btn-outline">
+                Track My Complaints (0)
+              </button>
+            </div>
+
+            <div id="student-created-banner" role="status" class="success-banner" hidden>
+              <div>
+                <p class="success-banner-title" id="student-created-title"></p>
+                <p class="success-banner-desc" id="student-created-desc"></p>
+              </div>
+              <div class="btn-row">
+                <button type="button" id="student-inspect-created-btn" class="btn btn-emerald-outline btn-xs">
+                  Inspect Ticket
+                </button>
+                <button type="button" id="student-view-all-tickets-btn" class="btn btn-emerald btn-xs">
+                  View All Tickets
+                </button>
+              </div>
+            </div>
+
+            <div class="grid-12">
+              <div class="col-7 stack-md">
+                <!-- QR Lookup Card -->
+                <div class="card stack-sm">
+                  <div class="card-header-row">
+                    <div>
+                      <h2 class="card-title">Quick QR / Asset ID Lookup</h2>
+                      <p class="card-subtitle">Enter the PC code or QR label printed on the monitor bezel.</p>
+                    </div>
+                    <button type="button" id="simulate-qr-btn" class="btn btn-soft btn-xs">
+                      <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect width="5" height="5" x="3" y="3" rx="1" />
+                        <rect width="5" height="5" x="16" y="3" rx="1" />
+                        <rect width="5" height="5" x="3" y="16" rx="1" />
+                        <path d="M21 16h-3a2 2 0 0 0-2 2v3" />
+                        <path d="M21 21v.01" />
+                        <path d="M12 7v3a2 2 0 0 1-2 2H7" />
+                        <path d="M3 12h.01" />
+                        <path d="M12 3h.01" />
+                        <path d="M12 16v.01" />
+                        <path d="M16 12h1" />
+                        <path d="M21 12v.01" />
+                        <path d="M12 21v-1" />
+                      </svg>
+                      <span>Simulate QR Scan</span>
+                    </button>
+                  </div>
+
+                  <div class="input-row">
+                    <label for="qr-lookup-input" class="sr-only">PC Code or QR Token</label>
+                    <input
+                      id="qr-lookup-input"
+                      type="text"
+                      placeholder="e.g., DIU-L101-PC04 or LABFIX:DIU-L101-PC04"
+                      class="input input-mono flex-1"
+                    />
+                    <button type="button" id="qr-find-btn" class="btn btn-dark btn-xs">Find PC</button>
+                  </div>
+
+                  <p id="qr-lookup-message" class="inline-feedback" hidden></p>
+                </div>
+
+                <!-- Lab & Workstation Selector -->
+                <div class="card stack-sm">
+                  <div class="card-header-row">
+                    <div>
+                      <h2 class="card-title">Select Laboratory &amp; Workstation</h2>
+                      <p class="card-subtitle" id="student-selected-lab-info">Choose a room below</p>
+                    </div>
+                    <button type="button" id="student-open-selected-qr-btn" class="btn-link-inline" hidden>
+                      <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect width="5" height="5" x="3" y="3" rx="1" />
+                        <rect width="5" height="5" x="16" y="3" rx="1" />
+                        <rect width="5" height="5" x="3" y="16" rx="1" />
+                        <path d="M21 16h-3a2 2 0 0 0-2 2v3" />
+                        <path d="M21 21v.01" />
+                        <path d="M12 7v3a2 2 0 0 1-2 2H7" />
+                        <path d="M3 12h.01" />
+                        <path d="M12 3h.01" />
+                        <path d="M12 16v.01" />
+                        <path d="M16 12h1" />
+                        <path d="M21 12v.01" />
+                        <path d="M12 21v-1" />
+                      </svg>
+                      <span id="student-open-selected-qr-label">View QR &amp; History</span>
+                    </button>
+                  </div>
+
+                  <div id="student-lab-tablist" class="tablist" role="tablist" aria-label="Computer Laboratories"></div>
+
+                  <div id="student-pc-grid" class="pc-grid"></div>
+                  <p id="student-pc-empty" class="empty-dashed" hidden>
+                    No workstations registered in this laboratory yet.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Complaint Details Form -->
+              <form id="student-report-form" novalidate class="col-5 card stack-sm">
+                <div class="form-header">
+                  <h2 class="card-title">Complaint Details</h2>
+                  <p class="card-subtitle">
+                    Target Workstation:
+                    <strong class="font-mono text-slate-900" id="student-target-pc-label">Select a PC on the left</strong>
+                  </p>
+                </div>
+
+                <p id="report-submit-error" role="alert" class="form-alert-error" hidden></p>
+
+                <div class="grid-2">
+                  <div>
+                    <label for="report-name" class="field-label">Student Name</label>
+                    <input id="report-name" type="text" placeholder="e.g., Mehedi Hasan Abid" class="input" />
+                    <p id="err-report-name" class="field-error" hidden></p>
+                  </div>
+                  <div>
+                    <label for="report-student-id" class="field-label">Student ID</label>
+                    <input id="report-student-id" type="text" placeholder="251-35-118" class="input input-mono" />
+                    <p id="err-report-student-id" class="field-error" hidden></p>
+                  </div>
+                </div>
+
+                <div class="grid-2">
+                  <div>
+                    <label for="report-lab-select" class="field-label">Laboratory</label>
+                    <select id="report-lab-select" class="select"></select>
+                    <p id="err-report-lab" class="field-error" hidden></p>
+                  </div>
+                  <div>
+                    <label for="report-pc-select" class="field-label">PC Number</label>
+                    <select id="report-pc-select" class="select input-mono"></select>
+                    <p id="err-report-pc" class="field-error" hidden></p>
+                  </div>
+                </div>
+
+                <div class="grid-2">
+                  <div>
+                    <label for="report-category" class="field-label">Problem Category</label>
+                    <select id="report-category" class="select"></select>
+                    <p id="err-report-category" class="field-error" hidden></p>
+                  </div>
+                  <div>
+                    <label for="report-priority" class="field-label">Urgency / Priority</label>
+                    <select id="report-priority" class="select"></select>
+                  </div>
+                </div>
+
+                <div>
+                  <label for="report-title" class="field-label">Issue Summary Title</label>
+                  <input
+                    id="report-title"
+                    type="text"
+                    placeholder="e.g., Keyboard USB port unresponsive on boot"
+                    class="input"
+                  />
+                  <p id="err-report-title" class="field-error" hidden></p>
+                </div>
+
+                <div>
+                  <label for="report-description" class="field-label">Technical Symptoms &amp; Context</label>
+                  <textarea
+                    id="report-description"
+                    rows="4"
+                    placeholder="Describe what happened, error messages seen, and which software or port was affected..."
+                    class="textarea"
+                  ></textarea>
+                  <p id="err-report-description" class="field-error" hidden></p>
+                </div>
+
+                <button type="submit" id="report-submit-btn" class="btn btn-primary btn-block">
+                  Submit Complaint
+                </button>
+              </form>
+            </div>
+          </section>
+
+          <!-- ==================== STUDENT PORTAL: MY COMPLAINTS ==================== -->
+          <section id="view-student-my-complaints" aria-label="My Submitted Complaints" class="view-section" hidden>
+            <div class="section-header">
+              <div>
+                <h1 class="page-title">Submitted Lab Complaints</h1>
+                <p class="page-subtitle">
+                  Track repair status, assigned technicians, and maintenance resolutions in real time.
+                </p>
+              </div>
+              <button type="button" id="student-new-issue-btn" class="btn btn-primary">
+                Report New Issue
+              </button>
+            </div>
+
+            <div class="filter-bar">
+              <div id="student-status-filters" class="seg-group" role="group" aria-label="Filter complaints by status">
+                <button type="button" class="seg-btn is-active" data-status="all">All Statuses</button>
+                <button type="button" class="seg-btn" data-status="pending">Pending</button>
+                <button type="button" class="seg-btn" data-status="in_progress">In Progress</button>
+                <button type="button" class="seg-btn" data-status="resolved">Resolved</button>
+              </div>
+
+              <div class="search-box">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+                <label for="student-complaint-search" class="sr-only">Search complaints</label>
+                <input
+                  id="student-complaint-search"
+                  type="search"
+                  placeholder="Search ticket, PC code, or issue..."
+                  class="input input-search"
+                />
+              </div>
+            </div>
+
+            <div id="student-complaints-empty" class="empty-card" hidden>
+              <p class="empty-title">No matching complaints found</p>
+              <p class="empty-desc">
+                Adjust your search filter or submit a new computer lab issue report to start tracking repairs.
+              </p>
+              <button type="button" id="student-reset-filters-btn" class="btn btn-soft btn-xs">
+                Reset Filters
+              </button>
+            </div>
+
+            <div id="student-complaints-list" class="card-list"></div>
+          </section>
+
+          <!-- ==================== ADMIN: OVERVIEW & REPORTS ==================== -->
+          <section id="view-admin-overview" aria-label="Department Administration Overview" class="view-section" hidden>
+            <div class="section-header">
+              <div>
+                <h1 class="page-title">Department Maintenance Overview</h1>
+                <p class="page-subtitle">
+                  Monitor open lab complaints, workstation availability, and repair turnaround across all rooms.
+                </p>
+              </div>
+              <div class="btn-row">
+                <button type="button" id="admin-export-csv-btn" class="btn btn-outline btn-xs">
+                  <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" x2="12" y1="15" y2="3" />
+                  </svg>
+                  <span>Export CSV Report</span>
+                </button>
+                <button type="button" id="admin-goto-queue-btn" class="btn btn-primary btn-xs">
+                  Manage Complaint Queue
+                </button>
+              </div>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="card">
+                <p class="kpi-label">Total Complaints</p>
+                <p class="kpi-value tabular-nums" id="kpi-total">0</p>
+                <p class="kpi-meta tabular-nums" id="kpi-pcs-meta">0 of 0 PCs operational</p>
+              </div>
+              <div class="card">
+                <p class="kpi-label text-red">Pending Triage</p>
+                <p class="kpi-value tabular-nums" id="kpi-pending">0</p>
+                <p class="kpi-meta">Awaiting technician assignment</p>
+              </div>
+              <div class="card">
+                <p class="kpi-label text-amber">In Progress</p>
+                <p class="kpi-value tabular-nums" id="kpi-in-progress">0</p>
+                <p class="kpi-meta">Active repairs on lab benches</p>
+              </div>
+              <div class="card">
+                <p class="kpi-label text-emerald">Resolved Issues</p>
+                <p class="kpi-value tabular-nums" id="kpi-resolved">0</p>
+                <p class="kpi-meta tabular-nums" id="kpi-resolution-meta">100% resolved · 0h avg</p>
+              </div>
+            </div>
+
+            <div class="grid-12">
+              <div class="col-6 card stack-sm">
+                <div class="card-header-row">
+                  <h2 class="card-title">Issues by Laboratory</h2>
+                  <span class="card-subtitle">Open vs Resolved</span>
+                </div>
+                <div id="admin-by-lab-list" class="stack-sm"></div>
+              </div>
+
+              <div class="col-6 stack-md">
+                <div class="card stack-sm">
+                  <h2 class="card-title">Breakdown by Problem Category</h2>
+                  <div id="admin-by-category-list" class="divide-list"></div>
+                </div>
+                <div class="card stack-sm">
+                  <h2 class="card-title">Workstations Requiring Attention</h2>
+                  <div id="admin-recurring-list" class="divide-list"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== ADMIN: COMPLAINT QUEUE ==================== -->
+          <section id="view-admin-queue" aria-label="Complaint Management Queue" class="view-section" hidden>
+            <div class="section-header">
+              <div>
+                <h1 class="page-title">Complaint Management &amp; Assignment</h1>
+                <p class="page-subtitle">
+                  Triage incoming issues, set priorities, and assign technicians across laboratories.
+                </p>
+              </div>
+              <span class="font-mono text-xs text-slate-600 tabular-nums" id="admin-queue-count">
+                Showing 0 of 0 tickets
+              </span>
+            </div>
+
+            <div class="card stack-sm">
+              <div class="filter-bar-inner">
+                <div id="admin-status-filters" class="seg-group" role="group" aria-label="Filter queue by status">
+                  <button type="button" class="seg-btn is-active" data-status="all">All</button>
+                  <button type="button" class="seg-btn" data-status="pending">Pending</button>
+                  <button type="button" class="seg-btn" data-status="in_progress">In Progress</button>
+                  <button type="button" class="seg-btn" data-status="resolved">Resolved</button>
+                </div>
+
+                <div class="search-box">
+                  <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                  <label for="admin-queue-search" class="sr-only">Search complaint queue</label>
+                  <input
+                    id="admin-queue-search"
+                    type="search"
+                    placeholder="Search ticket, PC, student, or title..."
+                    class="input input-search"
+                  />
+                </div>
+              </div>
+
+              <div class="grid-3">
+                <div>
+                  <label for="filter-lab" class="field-label-muted">Laboratory</label>
+                  <select id="filter-lab" class="select select-xs"></select>
+                </div>
+                <div>
+                  <label for="filter-priority" class="field-label-muted">Priority</label>
+                  <select id="filter-priority" class="select select-xs"></select>
+                </div>
+                <div>
+                  <label for="filter-category" class="field-label-muted">Category</label>
+                  <select id="filter-category" class="select select-xs"></select>
+                </div>
+              </div>
+            </div>
+
+            <div class="card table-card">
+              <div id="admin-queue-empty" class="empty-inline" hidden>
+                <p class="empty-title-sm">No complaints match the active filters</p>
+                <button type="button" id="admin-clear-filters-btn" class="btn btn-soft btn-xs">
+                  Clear All Filters
+                </button>
+              </div>
+              <div id="admin-queue-table-wrap" class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Ticket &amp; Workstation</th>
+                      <th>Issue Summary</th>
+                      <th>Priority</th>
+                      <th>Assigned Technician</th>
+                      <th>Status</th>
+                      <th class="text-right">Details</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-queue-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== ADMIN: LABS & PCS ==================== -->
+          <section id="view-admin-assets" aria-label="Laboratories and Computer Registry" class="view-section" hidden>
+            <div class="section-header">
+              <div>
+                <h1 class="page-title">Laboratories &amp; Workstation Registry</h1>
+                <p class="page-subtitle">
+                  Manage computer rooms, register unique PC numbers, and print QR identification labels.
+                </p>
+              </div>
+              <div class="btn-row">
+                <button type="button" id="toggle-add-lab-btn" class="btn btn-outline btn-xs">
+                  <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14" />
+                    <path d="M12 5v14" />
+                  </svg>
+                  <span>Add Laboratory</span>
+                </button>
+                <button type="button" id="toggle-add-pc-btn" class="btn btn-primary btn-xs">
+                  <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14" />
+                    <path d="M12 5v14" />
+                  </svg>
+                  <span>Register Workstation</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Add Lab Form -->
+            <form id="add-lab-form" class="card stack-sm" hidden>
+              <h2 class="card-title">Create New Laboratory</h2>
+              <p id="err-lab-form" class="field-error" hidden></p>
+              <div class="grid-5">
+                <div>
+                  <label for="new-lab-code" class="field-label">Room Code</label>
+                  <input id="new-lab-code" type="text" placeholder="AB4-305" class="input input-mono" />
+                  <p id="err-lab-code" class="field-error" hidden></p>
+                </div>
+                <div class="span-2">
+                  <label for="new-lab-name" class="field-label">Laboratory Name</label>
+                  <input id="new-lab-name" type="text" placeholder="Cybersecurity &amp; Forensics Lab" class="input" />
+                  <p id="err-lab-name" class="field-error" hidden></p>
+                </div>
+                <div>
+                  <label for="new-lab-building" class="field-label">Building &amp; Floor</label>
+                  <input id="new-lab-building" type="text" placeholder="Knowledge Tower · Floor 3" class="input" />
+                  <p id="err-lab-building" class="field-error" hidden></p>
+                </div>
+                <div>
+                  <label for="new-lab-capacity" class="field-label">Capacity</label>
+                  <input id="new-lab-capacity" type="number" value="30" class="input input-mono" />
+                </div>
+              </div>
+              <div class="form-footer-split">
+                <div class="w-64">
+                  <label for="new-lab-tech" class="field-label">Lead Lab Technician</label>
+                  <select id="new-lab-tech" class="select"></select>
+                </div>
+                <div class="btn-row">
+                  <button type="button" id="cancel-add-lab-btn" class="btn btn-outline btn-xs">Cancel</button>
+                  <button type="submit" id="save-lab-btn" class="btn btn-primary btn-xs">Save Laboratory</button>
+                </div>
+              </div>
+            </form>
+
+            <!-- Add Workstation Form -->
+            <form id="add-pc-form" class="card stack-sm" hidden>
+              <h2 class="card-title">Register New Workstation</h2>
+              <p id="err-pc-form" class="field-error" hidden></p>
+              <div class="grid-3">
+                <div>
+                  <label for="new-pc-code" class="field-label">Unique PC Code</label>
+                  <input id="new-pc-code" type="text" placeholder="DIU-L101-PC07" class="input input-mono" />
+                  <p id="err-pc-code" class="field-error" hidden></p>
+                </div>
+                <div>
+                  <label for="new-pc-lab" class="field-label">Laboratory</label>
+                  <select id="new-pc-lab" class="select"></select>
+                </div>
+                <div>
+                  <label for="new-pc-seat" class="field-label">Seat Location</label>
+                  <input id="new-pc-seat" type="text" placeholder="Row C · Seat 07" class="input" />
+                  <p id="err-pc-seat" class="field-error" hidden></p>
+                </div>
+                <div>
+                  <label for="new-pc-cpu" class="field-label">Processor</label>
+                  <input id="new-pc-cpu" type="text" value="Intel Core i5-12400" class="input" />
+                </div>
+                <div>
+                  <label for="new-pc-ram" class="field-label">Memory &amp; Storage</label>
+                  <div class="grid-2">
+                    <input id="new-pc-ram" aria-label="RAM Capacity" type="text" value="16 GB DDR4" class="input" />
+                    <input id="new-pc-storage" aria-label="Storage Capacity" type="text" value="512 GB NVMe SSD" class="input" />
+                  </div>
+                </div>
+                <div>
+                  <label for="new-pc-os" class="field-label">Operating System</label>
+                  <input id="new-pc-os" type="text" value="Windows 11 Pro / Ubuntu 22.04" class="input" />
+                </div>
+              </div>
+              <div class="btn-row justify-end">
+                <button type="button" id="cancel-add-pc-btn" class="btn btn-outline btn-xs">Cancel</button>
+                <button type="submit" id="save-pc-btn" class="btn btn-primary btn-xs">Register Workstation</button>
+              </div>
+            </form>
+
+            <!-- Lab Cards -->
+            <div id="admin-labs-grid" class="grid-2"></div>
+
+            <!-- Computers Table -->
+            <div class="card table-card">
+              <div class="table-toolbar">
+                <h2 class="card-title" id="admin-pcs-count">Registered Workstations (0)</h2>
+                <div class="btn-row">
+                  <label for="asset-lab-filter" class="text-xs text-slate-600">Filter by Lab:</label>
+                  <select id="asset-lab-filter" class="select select-xs"></select>
+                </div>
+              </div>
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>PC Code</th>
+                      <th>Lab &amp; Seat</th>
+                      <th>Specifications</th>
+                      <th>Condition</th>
+                      <th class="text-right">QR &amp; History</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-pcs-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== TECHNICIAN: MAINTENANCE WORKBENCH ==================== -->
+          <section id="view-technician-workbench" aria-label="Technician Maintenance Workbench" class="view-section" hidden>
+            <div class="section-header">
+              <div>
+                <h1 class="page-title">Technician Maintenance Workbench</h1>
+                <p class="page-subtitle">
+                  Desktop repair queue for lab assistants and technicians to diagnose, log, and resolve workstation issues.
+                </p>
+              </div>
+              <div class="btn-row">
+                <label for="workbench-tech-select" class="text-xs font-medium text-slate-600">Technician View:</label>
+                <select id="workbench-tech-select" class="select select-xs"></select>
+              </div>
+            </div>
+
+            <div class="filter-bar">
+              <div id="workbench-status-filters" class="seg-group" role="group" aria-label="Filter workbench queue by status">
+                <button type="button" class="seg-btn is-active" data-status="all">All Tasks</button>
+                <button type="button" class="seg-btn" data-status="pending">Pending</button>
+                <button type="button" class="seg-btn" data-status="in_progress">In Progress</button>
+                <button type="button" class="seg-btn" data-status="resolved">Resolved</button>
+              </div>
+
+              <div class="search-box">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+                <label for="workbench-search" class="sr-only">Search workbench tasks</label>
+                <input
+                  id="workbench-search"
+                  type="search"
+                  placeholder="Filter by ticket, PC code, or issue..."
+                  class="input input-search"
+                />
+              </div>
+            </div>
+
+            <div class="grid-12">
+              <div class="col-5 card table-card">
+                <div class="queue-header">
+                  <span class="queue-header-title" id="workbench-queue-count">Maintenance Queue (0)</span>
+                </div>
+                <p id="workbench-queue-empty" class="empty-inline-sm" hidden>
+                  No maintenance tasks match the current filter.
+                </p>
+                <div id="workbench-queue-list" class="workbench-queue-list"></div>
+              </div>
+
+              <div class="col-7 card stack-md" id="workbench-detail-panel">
+                <p id="workbench-detail-empty" class="empty-inline" hidden>
+                  Select a maintenance ticket from the queue to inspect workstation details and log repairs.
+                </p>
+
+                <div id="workbench-detail-body" class="stack-md">
+                  <div class="detail-top">
+                    <div>
+                      <div class="meta-line">
+                        <span class="font-mono font-semibold text-slate-900 tabular-nums" id="wb-ticket-number"></span>
+                        <span aria-hidden="true">·</span>
+                        <span id="wb-category"></span>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          Reported by <span id="wb-reporter-name"></span>
+                          (<span class="font-mono" id="wb-reporter-id"></span>)
+                        </span>
+                      </div>
+                      <h2 class="detail-title" id="wb-title"></h2>
+                    </div>
+                    <div class="btn-row" id="wb-badges">
+                      <span id="wb-status-slot"></span>
+                      <span id="wb-priority-slot"></span>
+                    </div>
+                  </div>
+
+                  <div class="stack-xs">
+                    <h3 class="sub-heading">Reported Problem Description</h3>
+                    <p class="body-copy" id="wb-description"></p>
+                  </div>
+
+                  <div id="wb-pc-strip" class="spec-strip stack-xs">
+                    <div class="card-header-row">
+                      <div class="btn-row">
+                        <span class="font-mono text-sm font-semibold text-slate-900 tabular-nums" id="wb-pc-code"></span>
+                        <span class="text-xs text-slate-500" id="wb-pc-seat"></span>
+                      </div>
+                      <button type="button" id="wb-open-qr-btn" class="btn-link-inline">
+                        <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <rect width="5" height="5" x="3" y="3" rx="1" />
+                          <rect width="5" height="5" x="16" y="3" rx="1" />
+                          <rect width="5" height="5" x="3" y="16" rx="1" />
+                          <path d="M21 16h-3a2 2 0 0 0-2 2v3" />
+                          <path d="M21 21v.01" />
+                          <path d="M12 7v3a2 2 0 0 1-2 2H7" />
+                          <path d="M3 12h.01" />
+                          <path d="M12 3h.01" />
+                          <path d="M12 16v.01" />
+                          <path d="M16 12h1" />
+                          <path d="M21 12v.01" />
+                          <path d="M12 21v-1" />
+                        </svg>
+                        <span>QR &amp; Full History</span>
+                      </button>
+                    </div>
+                    <div class="grid-4-specs">
+                      <div>
+                        <span class="spec-key">CPU</span>
+                        <span class="spec-val" id="wb-pc-cpu"></span>
+                      </div>
+                      <div>
+                        <span class="spec-key">Memory</span>
+                        <span class="spec-val" id="wb-pc-ram"></span>
+                      </div>
+                      <div>
+                        <span class="spec-key">Storage</span>
+                        <span class="spec-val" id="wb-pc-storage"></span>
+                      </div>
+                      <div>
+                        <span class="spec-key">OS</span>
+                        <span class="spec-val" id="wb-pc-os"></span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <p id="wb-action-error" role="alert" class="form-alert-error" hidden></p>
+
+                  <div class="divider-top stack-xs">
+                    <div>
+                      <label for="workbench-resolution-input" class="field-label">
+                        Resolution Summary / Solution Applied
+                      </label>
+                      <textarea
+                        id="workbench-resolution-input"
+                        rows="2"
+                        placeholder="Document root cause, hardware swapped, or configuration fixed..."
+                        class="textarea"
+                      ></textarea>
+                    </div>
+
+                    <div class="btn-row">
+                      <button type="button" id="wb-start-repair-btn" class="btn btn-amber btn-xs" hidden>
+                        <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+                        </svg>
+                        <span>Start Repair (In Progress)</span>
+                      </button>
+                      <button type="button" id="wb-mark-resolved-btn" class="btn btn-emerald btn-xs" hidden>
+                        <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                          <path d="m9 11 3 3L22 4" />
+                        </svg>
+                        <span>Mark Resolved</span>
+                      </button>
+                      <button type="button" id="wb-reopen-btn" class="btn btn-outline btn-xs" hidden>
+                        Reopen Ticket
+                      </button>
+                    </div>
+                  </div>
+
+                  <form id="wb-comment-form" class="stack-xs">
+                    <label for="workbench-comment-input" class="field-label">Add Diagnostic Comment</label>
+                    <div class="input-row">
+                      <input
+                        id="workbench-comment-input"
+                        type="text"
+                        placeholder="Log diagnostic test results or spare part checks..."
+                        class="input flex-1"
+                      />
+                      <button type="submit" id="wb-post-note-btn" class="btn btn-primary btn-xs">
+                        Post Note
+                      </button>
+                    </div>
+                  </form>
+
+                  <div class="divider-top stack-xs">
+                    <h3 class="sub-heading" id="wb-logs-heading">Ticket Repair Log (0)</h3>
+                    <div id="wb-logs-list" class="boxed-divide-list"></div>
+                  </div>
+
+                  <div id="wb-prior-wrap" class="stack-xs" hidden>
+                    <h3 class="sub-heading" id="wb-prior-heading">Prior Maintenance</h3>
+                    <div id="wb-prior-list" class="boxed-divide-list"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ==================== TECHNICIAN: WORKSTATION LOOKUP ==================== -->
+          <section id="view-technician-lookup" aria-label="Workstation Lookup" class="view-section" hidden>
+            <div class="section-header">
+              <div>
+                <h1 class="page-title">Workstation Diagnostics &amp; QR Lookup</h1>
+                <p class="page-subtitle">
+                  Inspect hardware specifications, current health state, and past maintenance logs for any lab PC.
+                </p>
+              </div>
+            </div>
+            <div id="tech-lookup-grid" class="grid-3"></div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: ACCOUNT & CAMPUS PROFILE ==================== -->
+    <div
+      id="profile-modal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="profile-modal-title"
+      hidden
+    >
+      <div class="modal-dialog modal-sm">
+        <div class="modal-header">
+          <h2 id="profile-modal-title" class="modal-title">Account &amp; Campus Profile</h2>
+          <button type="button" id="profile-modal-close" aria-label="Close profile dialog" class="icon-btn">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <form id="profile-modal-form" class="modal-body stack-sm">
+          <div class="account-status-box">
+            <div class="min-w-0">
+              <p class="text-xs font-medium text-slate-800 truncate" id="profile-modal-email">user@diu.edu.bd</p>
+              <p class="text-xs text-slate-500">
+                Active Role: <strong class="font-medium text-slate-800" id="profile-modal-role-label">Student</strong>
+              </p>
+            </div>
+            <button type="button" id="profile-modal-logout-btn" class="btn btn-outline btn-xs">
+              Logout
+            </button>
+          </div>
+
+          <p id="profile-modal-error" class="form-alert-error" hidden></p>
+
+          <div>
+            <label for="profile-fullname" class="field-label">Full Name</label>
+            <input id="profile-fullname" type="text" placeholder="e.g., Mehedi Hasan Abid" class="input" />
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="profile-id" class="field-label">Student / Staff ID</label>
+              <input id="profile-id" type="text" placeholder="251-35-118" class="input input-mono" />
+            </div>
+            <div>
+              <label for="profile-dept" class="field-label">Department</label>
+              <input id="profile-dept" type="text" placeholder="CSE" class="input" />
+            </div>
+          </div>
+
+          <div class="modal-footer-btns">
+            <button type="button" id="profile-modal-cancel" class="btn btn-outline btn-xs">Cancel</button>
+            <button type="submit" id="profile-modal-save" class="btn btn-primary btn-xs">Save Profile</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: COMPLAINT DETAIL ==================== -->
+    <div
+      id="complaint-modal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="complaint-detail-title"
+      hidden
+    >
+      <div class="modal-dialog modal-lg">
+        <div class="modal-header modal-header-top">
+          <div class="min-w-0">
+            <div class="meta-line">
+              <span class="font-mono font-semibold text-slate-900 tabular-nums" id="cm-ticket"></span>
+              <span aria-hidden="true">·</span>
+              <span class="font-mono tabular-nums" id="cm-pc-code"></span>
+              <span aria-hidden="true">·</span>
+              <span id="cm-lab-code"></span>
+              <span aria-hidden="true">·</span>
+              <span id="cm-category"></span>
+            </div>
+            <h2 id="complaint-detail-title" class="modal-title"></h2>
+          </div>
+          <button type="button" id="complaint-modal-close" aria-label="Close complaint details" class="icon-btn">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="modal-body-scroll stack-md">
+          <div class="detail-meta-strip">
+            <div class="btn-row flex-wrap">
+              <span id="cm-status-slot"></span>
+              <span id="cm-priority-slot"></span>
+              <span class="text-xs text-slate-500">
+                Reported by <strong class="font-medium text-slate-800" id="cm-reporter"></strong>
+                (<span class="font-mono tabular-nums" id="cm-reporter-id"></span>)
+              </span>
+            </div>
+            <span class="text-xs text-slate-500 font-mono tabular-nums" id="cm-created-at"></span>
+          </div>
+
+          <div class="stack-xs">
+            <h3 class="sub-heading">Issue Description</h3>
+            <p class="description-box" id="cm-description"></p>
+          </div>
+
+          <div id="cm-resolution-wrap" class="stack-xs" hidden>
+            <h3 class="sub-heading text-emerald-800">Resolution Solution</h3>
+            <p class="resolution-box" id="cm-resolution"></p>
+          </div>
+
+          <div id="cm-manage-controls" class="manage-strip" hidden>
+            <div>
+              <label for="detail-priority" class="field-label">Priority</label>
+              <select id="detail-priority" class="select select-xs">
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+                <option value="critical">Critical</option>
+              </select>
+            </div>
+            <div>
+              <label for="detail-tech" class="field-label">Assigned Technician</label>
+              <select id="detail-tech" class="select select-xs"></select>
+            </div>
+            <div>
+              <label for="detail-status" class="field-label">Status</label>
+              <select id="detail-status" class="select select-xs">
+                <option value="pending">Pending</option>
+                <option value="in_progress">In Progress</option>
+                <option value="resolved">Resolved</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="stack-xs">
+            <h3 class="sub-heading-sm" id="cm-logs-heading">Maintenance &amp; Status Timeline (0)</h3>
+            <div id="cm-logs-list" class="boxed-divide-list"></div>
+          </div>
+
+          <form id="cm-comment-form" class="stack-xs">
+            <p id="cm-comment-error" class="field-error" hidden></p>
+            <label for="detail-comment-input" class="field-label">Add Follow-Up Note</label>
+            <div class="input-row">
+              <input
+                id="detail-comment-input"
+                type="text"
+                placeholder="Write a status question or maintenance update..."
+                class="input flex-1"
+              />
+              <button type="submit" id="cm-comment-submit" class="btn btn-primary btn-xs">
+                Post Note
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: QR ASSET & HISTORY ==================== -->
+    <div
+      id="qr-modal"
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="qr-modal-title"
+      hidden
+    >
+      <div class="modal-dialog modal-lg">
+        <div class="modal-header">
+          <div>
+            <h2 id="qr-modal-title" class="modal-title">Workstation Asset &amp; QR Identification</h2>
+            <p class="card-subtitle" id="qr-modal-lab-info"></p>
+          </div>
+          <button type="button" id="qr-modal-close" aria-label="Close workstation asset modal" class="icon-btn">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="modal-body-scroll stack-md">
+          <div class="qr-hero">
+            <div class="qr-card">
+              <svg id="qr-modal-svg" class="qr-svg" role="img"></svg>
+              <span class="qr-token tabular-nums" id="qr-modal-token"></span>
+            </div>
+
+            <div class="qr-specs-col">
+              <div class="btn-row flex-wrap">
+                <span class="qr-pc-code tabular-nums" id="qr-modal-pc-code"></span>
+                <span id="qr-modal-status-slot"></span>
+              </div>
+
+              <dl class="specs-dl">
+                <div>
+                  <dt class="spec-key">Location</dt>
+                  <dd class="spec-val" id="qr-modal-seat"></dd>
+                </div>
+                <div>
+                  <dt class="spec-key">Processor</dt>
+                  <dd class="spec-val" id="qr-modal-cpu"></dd>
+                </div>
+                <div>
+                  <dt class="spec-key">Memory &amp; Storage</dt>
+                  <dd class="spec-val" id="qr-modal-mem"></dd>
+                </div>
+                <div>
+                  <dt class="spec-key">Operating System</dt>
+                  <dd class="spec-val" id="qr-modal-os"></dd>
+                </div>
+              </dl>
+
+              <div class="btn-row flex-wrap">
+                <button type="button" id="qr-modal-print-btn" class="btn btn-outline btn-xs">
+                  <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                    <path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6" />
+                    <rect width="12" height="8" x="6" y="14" rx="1" />
+                  </svg>
+                  <span>Print QR Label</span>
+                </button>
+                <button type="button" id="qr-modal-report-btn" class="btn btn-primary btn-xs">
+                  Report Issue on This PC
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="stack-xs">
+            <h3 class="sub-heading-sm" id="qr-modal-history-heading">Maintenance History (0)</h3>
+            <p id="qr-modal-history-empty" class="empty-dashed" hidden>
+              No technical issues or repairs logged for this workstation yet.
+            </p>
+            <div id="qr-modal-history-list" class="boxed-divide-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== HTML TEMPLATES FOR PURE DOM BINDING ==================== -->
+    <template id="tpl-select-option">
+      <option></option>
+    </template>
+
+    <template id="tpl-nav-item">
+      <button type="button" class="nav-item">
+        <span class="nav-icon-slot" aria-hidden="true"></span>
+        <span class="nav-label"></span>
+      </button>
+    </template>
+
+    <!-- Nav Icon SVGs -->
+    <template id="tpl-icon-plus-circle">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M8 12h8" />
+        <path d="M12 8v8" />
+      </svg>
+    </template>
+    <template id="tpl-icon-clipboard">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
+        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+        <path d="M12 11h4" />
+        <path d="M12 16h4" />
+        <path d="M8 11h.01" />
+        <path d="M8 16h.01" />
+      </svg>
+    </template>
+    <template id="tpl-icon-dashboard">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect width="7" height="9" x="3" y="3" rx="1" />
+        <rect width="7" height="5" x="14" y="3" rx="1" />
+        <rect width="7" height="9" x="14" y="12" rx="1" />
+        <rect width="7" height="5" x="3" y="16" rx="1" />
+      </svg>
+    </template>
+    <template id="tpl-icon-server">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect width="20" height="8" x="2" y="2" rx="2" ry="2" />
+        <rect width="20" height="8" x="2" y="14" rx="2" ry="2" />
+        <line x1="6" x2="6.01" y1="6" y2="6" />
+        <line x1="6" x2="6.01" y1="18" y2="18" />
+      </svg>
+    </template>
+    <template id="tpl-icon-wrench">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+      </svg>
+    </template>
+    <template id="tpl-icon-qr">
+      <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect width="5" height="5" x="3" y="3" rx="1" />
+        <rect width="5" height="5" x="16" y="3" rx="1" />
+        <rect width="5" height="5" x="3" y="16" rx="1" />
+        <path d="M21 16h-3a2 2 0 0 0-2 2v3" />
+        <path d="M21 21v.01" />
+        <path d="M12 7v3a2 2 0 0 1-2 2H7" />
+        <path d="M3 12h.01" />
+        <path d="M12 3h.01" />
+        <path d="M12 16v.01" />
+        <path d="M16 12h1" />
+        <path d="M21 12v.01" />
+        <path d="M12 21v-1" />
+      </svg>
+    </template>
+
+    <!-- Status & Priority Label Templates -->
+    <template id="tpl-status-resolved">
+      <span class="status-label status-emerald">
+        <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+          <path d="m9 11 3 3L22 4" />
+        </svg>
+        <span>Resolved</span>
+      </span>
+    </template>
+    <template id="tpl-status-in-progress">
+      <span class="status-label status-amber">
+        <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+        </svg>
+        <span>In Progress</span>
+      </span>
+    </template>
+    <template id="tpl-status-pending">
+      <span class="status-label status-red">
+        <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <polyline points="12 6 12 12 16 14" />
+        </svg>
+        <span>Pending</span>
+      </span>
+    </template>
+
+    <template id="tpl-priority-critical">
+      <span class="status-label status-red font-semibold">
+        <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />
+          <path d="M12 8v4" />
+          <path d="M12 16h.01" />
+        </svg>
+        <span>Critical</span>
+      </span>
+    </template>
+    <template id="tpl-priority-high">
+      <span class="status-label status-amber">
+        <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </svg>
+        <span>High</span>
+      </span>
+    </template>
+    <template id="tpl-priority-medium">
+      <span class="status-label status-slate">
+        <svg class="icon-xs text-blue-800" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" x2="12" y1="8" y2="12" />
+          <line x1="12" x2="12.01" y1="16" y2="16" />
+        </svg>
+        <span>Medium</span>
+      </span>
+    </template>
+    <template id="tpl-priority-low">
+      <span class="status-label status-muted">
+        <span>Low</span>
+      </span>
+    </template>
+
+    <template id="tpl-pc-status-operational">
+      <span class="status-label status-emerald">
+        <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+          <path d="m9 11 3 3L22 4" />
+        </svg>
+        <span>Operational</span>
+      </span>
+    </template>
+    <template id="tpl-pc-status-maintenance">
+      <span class="status-label status-amber">
+        <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+        </svg>
+        <span>Under Maintenance</span>
+      </span>
+    </template>
+    <template id="tpl-pc-status-issue">
+      <span class="status-label status-red">
+        <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </svg>
+        <span>Issue Reported</span>
+      </span>
+    </template>
+
+    <!-- Dynamic Item Templates -->
+    <template id="tpl-notification-item">
+      <button type="button" class="notif-item">
+        <div class="notif-item-top">
+          <span class="notif-item-title"></span>
+          <span class="notif-item-meta tabular-nums"></span>
+        </div>
+        <p class="notif-item-msg"></p>
+      </button>
+    </template>
+
+    <template id="tpl-lab-tab">
+      <button type="button" role="tab" class="tab-btn">
+        <span class="font-mono tabular-nums"></span>
+      </button>
+    </template>
+
+    <template id="tpl-pc-card">
+      <button type="button" class="pc-card">
+        <div class="pc-card-top">
+          <span class="pc-card-code tabular-nums">
+            <svg class="icon-xs pc-icon-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="20" height="14" x="2" y="3" rx="2" />
+              <line x1="8" x2="16" y1="21" y2="21" />
+              <line x1="12" x2="12" y1="17" y2="21" />
+            </svg>
+            <svg class="icon-xs pc-icon-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+            </svg>
+            <span class="pc-card-code-text"></span>
+          </span>
+          <span class="pc-status-slot"></span>
+        </div>
+        <p class="pc-card-seat"></p>
+        <p class="pc-card-specs"></p>
+      </button>
+    </template>
+
+    <template id="tpl-student-complaint-row">
+      <div class="complaint-row">
+        <div class="complaint-row-main">
+          <div class="meta-line">
+            <span class="font-mono font-semibold text-slate-900 tabular-nums row-ticket"></span>
+            <span aria-hidden="true">·</span>
+            <span class="font-mono tabular-nums row-pc"></span>
+            <span aria-hidden="true">·</span>
+            <span class="row-lab"></span>
+            <span aria-hidden="true">·</span>
+            <span class="row-category"></span>
+            <span aria-hidden="true">·</span>
+            <span class="font-mono tabular-nums row-time"></span>
+          </div>
+          <h2 class="row-title"></h2>
+          <div class="row-badges">
+            <span class="row-status-slot"></span>
+            <span class="row-priority-slot"></span>
+            <span class="text-xs text-slate-600">
+              Technician: <strong class="font-medium text-slate-800 row-tech"></strong>
+            </span>
+          </div>
+        </div>
+        <div class="shrink-0">
+          <button type="button" class="btn btn-outline btn-xs row-inspect-btn">View Timeline (0)</button>
+        </div>
+      </div>
+    </template>
+
+    <template id="tpl-admin-lab-bar">
+      <div class="lab-bar-row">
+        <div class="lab-bar-top">
+          <span class="lab-bar-name">
+            <span class="font-mono text-slate-900 lab-bar-code"></span>
+            <span class="text-slate-400" aria-hidden="true"> · </span>
+            <span class="lab-bar-title"></span>
+          </span>
+          <span class="font-mono text-xs text-slate-600 tabular-nums shrink-0 lab-bar-counts"></span>
+        </div>
+        <svg class="lab-bar-svg" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+          <rect x="0" y="0" width="100" height="10" rx="5" class="lab-bar-bg"></rect>
+          <rect x="0" y="0" width="0" height="10" class="lab-bar-open"></rect>
+          <rect x="0" y="0" width="0" height="10" class="lab-bar-resolved"></rect>
+        </svg>
+      </div>
+    </template>
+
+    <template id="tpl-admin-category-row">
+      <div class="divide-row">
+        <span class="text-sm text-slate-700 cat-name"></span>
+        <span class="font-mono font-medium text-slate-900 tabular-nums cat-count"></span>
+      </div>
+    </template>
+
+    <template id="tpl-admin-recurring-row">
+      <div class="divide-row">
+        <div class="text-sm">
+          <span class="font-mono font-semibold text-slate-900 tabular-nums rec-pc"></span>
+          <span class="text-xs text-slate-500 rec-meta"></span>
+        </div>
+        <button type="button" class="btn-link-sm rec-inspect-btn">Inspect PC</button>
+      </div>
+    </template>
+
+    <template id="tpl-admin-queue-row">
+      <tr>
+        <td class="align-top whitespace-nowrap">
+          <div class="font-mono text-xs font-semibold text-slate-900 tabular-nums q-ticket"></div>
+          <div class="font-mono text-xs text-slate-600 tabular-nums q-pc-lab"></div>
+        </td>
+        <td class="align-top max-w-xs">
+          <div class="font-medium text-slate-900 truncate q-title"></div>
+          <div class="text-xs text-slate-500 q-meta"></div>
+        </td>
+        <td class="align-top whitespace-nowrap">
+          <select class="select select-inline q-priority-select">
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+            <option value="critical">Critical</option>
+          </select>
+        </td>
+        <td class="align-top whitespace-nowrap">
+          <select class="select select-inline q-tech-select"></select>
+        </td>
+        <td class="align-top whitespace-nowrap q-status-slot"></td>
+        <td class="align-top text-right whitespace-nowrap">
+          <button type="button" class="btn-ghost-blue q-inspect-btn">Inspect</button>
+        </td>
+      </tr>
+    </template>
+
+    <template id="tpl-admin-lab-card">
+      <div class="card lab-card">
+        <div class="lab-card-top">
+          <div>
+            <span class="font-mono text-xs font-semibold text-blue-900 lc-code"></span>
+            <h2 class="lc-name"></h2>
+            <p class="text-xs text-slate-500 lc-building"></p>
+          </div>
+          <span class="font-mono text-xs text-slate-600 tabular-nums shrink-0 lc-cap"></span>
+        </div>
+        <div class="lab-card-footer">
+          <span class="lc-tech"></span>
+          <span class="font-mono tabular-nums lc-open"></span>
+        </div>
+      </div>
+    </template>
+
+    <template id="tpl-admin-pc-row">
+      <tr>
+        <td class="font-mono text-xs font-semibold text-slate-900 tabular-nums whitespace-nowrap pc-row-code"></td>
+        <td class="text-xs text-slate-700 whitespace-nowrap">
+          <span class="font-mono font-medium pc-row-lab"></span> · <span class="pc-row-seat"></span>
+        </td>
+        <td class="text-xs text-slate-600 pc-row-specs"></td>
+        <td class="whitespace-nowrap pc-row-status-slot"></td>
+        <td class="text-right whitespace-nowrap">
+          <button type="button" class="btn-ghost-blue pc-row-qr-btn">
+            <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="5" height="5" x="3" y="3" rx="1" />
+              <rect width="5" height="5" x="16" y="3" rx="1" />
+              <rect width="5" height="5" x="3" y="16" rx="1" />
+              <path d="M21 16h-3a2 2 0 0 0-2 2v3" />
+              <path d="M21 21v.01" />
+              <path d="M12 7v3a2 2 0 0 1-2 2H7" />
+              <path d="M3 12h.01" />
+              <path d="M12 3h.01" />
+              <path d="M12 16v.01" />
+              <path d="M16 12h1" />
+              <path d="M21 12v.01" />
+              <path d="M12 21v-1" />
+            </svg>
+            <span>QR &amp; History</span>
+          </button>
+        </td>
+      </tr>
+    </template>
+
+    <template id="tpl-workbench-queue-item">
+      <button type="button" class="wb-q-item">
+        <div class="wb-q-top">
+          <span class="font-mono font-semibold text-slate-900 tabular-nums wb-q-code"></span>
+          <span class="wb-q-priority-slot"></span>
+        </div>
+        <p class="wb-q-title"></p>
+        <div class="wb-q-bottom">
+          <span class="wb-q-status-slot"></span>
+          <span class="font-mono tabular-nums wb-q-meta"></span>
+        </div>
+      </button>
+    </template>
+
+    <template id="tpl-log-item">
+      <div class="log-item">
+        <div class="log-item-top">
+          <span>
+            <strong class="font-medium text-slate-800 log-author"></strong>
+            <span> · </span>
+            <span class="log-role"></span>
+          </span>
+          <span class="font-mono tabular-nums log-time"></span>
+        </div>
+        <p class="log-msg"></p>
+      </div>
+    </template>
+
+    <template id="tpl-prior-item">
+      <button type="button" class="prior-item">
+        <div class="min-w-0">
+          <span class="font-mono text-xs font-medium text-slate-800 prior-ticket"></span>
+          <span class="text-xs text-slate-700 truncate prior-title"></span>
+        </div>
+        <span class="prior-status-slot"></span>
+      </button>
+    </template>
+
+    <template id="tpl-lookup-card">
+      <div class="card lookup-card">
+        <div>
+          <div class="card-header-row">
+            <span class="font-mono text-sm font-semibold text-slate-900 tabular-nums lk-code"></span>
+            <span class="lk-status-slot"></span>
+          </div>
+          <p class="text-xs text-slate-500 lk-seat"></p>
+          <p class="text-xs text-slate-700 lk-specs"></p>
+          <p class="text-xs text-slate-500 lk-os"></p>
+        </div>
+        <div class="lookup-card-footer">
+          <span class="font-mono text-xs text-slate-600 tabular-nums lk-open"></span>
+          <button type="button" class="btn-link-inline lk-qr-btn">
+            <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="5" height="5" x="3" y="3" rx="1" />
+              <rect width="5" height="5" x="16" y="3" rx="1" />
+              <rect width="5" height="5" x="3" y="16" rx="1" />
+              <path d="M21 16h-3a2 2 0 0 0-2 2v3" />
+              <path d="M21 21v.01" />
+              <path d="M12 7v3a2 2 0 0 1-2 2H7" />
+              <path d="M3 12h.01" />
+              <path d="M12 3h.01" />
+              <path d="M12 16v.01" />
+              <path d="M16 12h1" />
+              <path d="M21 12v.01" />
+              <path d="M12 21v-1" />
+            </svg>
+            <span>QR &amp; History</span>
+          </button>
+        </div>
+      </div>
+    </template>
+
+    <template id="tpl-qr-history-item">
+      <div class="qr-history-item">
+        <div class="qr-history-top">
+          <div class="meta-line">
+            <span class="font-mono font-medium text-slate-800 tabular-nums qh-ticket"></span>
+            <span aria-hidden="true">·</span>
+            <span class="qh-category"></span>
+            <span aria-hidden="true">·</span>
+            <span class="qh-time"></span>
+          </div>
+          <span class="qh-status-slot"></span>
+        </div>
+        <p class="text-sm font-medium text-slate-900 qh-title"></p>
+        <p class="qh-resolution" hidden></p>
+      </div>
+    </template>
+
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>

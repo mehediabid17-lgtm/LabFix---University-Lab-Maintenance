@@ -1,0 +1,218 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  computeComputerStatusAfterComplaintChange,
+  computeLabAnalytics,
+  filterComplaints,
+  generateQrMatrix,
+  isAllowedDiuEmail,
+  isValidRole,
+  resolveComputerByQrInput,
+  validateComplaintSubmission,
+  validateLabForm,
+  validateLoginForm,
+} from './labfix-logic.js';
+import { SEED_COMPLAINTS, SEED_COMPUTERS, SEED_LABS } from './seed-data.js';
+
+test('isAllowedDiuEmail accepts only valid @diu.edu.bd addresses', () => {
+  assert.equal(isAllowedDiuEmail('251-35-118@diu.edu.bd'), true);
+  assert.equal(isAllowedDiuEmail('  Abid@DIU.EDU.BD  '), true);
+
+  assert.equal(isAllowedDiuEmail('student@gmail.com'), false);
+  assert.equal(isAllowedDiuEmail('user@notdiu.edu.bd'), false);
+  assert.equal(isAllowedDiuEmail('user@diu.edu.bd.evil.com'), false);
+  assert.equal(isAllowedDiuEmail('user@sub.diu.edu.bd'), false);
+  assert.equal(isAllowedDiuEmail('@diu.edu.bd'), false);
+  assert.equal(isAllowedDiuEmail('bad user@diu.edu.bd'), false);
+  assert.equal(isAllowedDiuEmail('a@b@diu.edu.bd'), false);
+  assert.equal(isAllowedDiuEmail(''), false);
+  assert.equal(isAllowedDiuEmail(null), false);
+});
+
+test('validateLoginForm enforces @diu.edu.bd email, password length, and valid role', () => {
+  assert.equal(isValidRole('student'), true);
+  assert.equal(isValidRole('admin'), true);
+  assert.equal(isValidRole('technician'), true);
+  assert.equal(isValidRole('superadmin'), false);
+
+  const nonDiu = validateLoginForm({
+    email: 'student@gmail.com',
+    password: 'password123',
+    role: 'student',
+  });
+  assert.equal(nonDiu.valid, false);
+  assert.ok(nonDiu.errors.email);
+
+  const shortPw = validateLoginForm({
+    email: 'student@diu.edu.bd',
+    password: '123',
+    role: 'admin',
+  });
+  assert.equal(shortPw.valid, false);
+  assert.ok(shortPw.errors.password);
+
+  const badRole = validateLoginForm({
+    email: 'student@diu.edu.bd',
+    password: 'password123',
+    role: 'guest',
+  });
+  assert.equal(badRole.valid, false);
+  assert.ok(badRole.errors.role);
+
+  const ok = validateLoginForm({
+    email: '  Student@DIU.EDU.BD ',
+    password: 'secret123',
+    role: 'technician',
+  });
+  assert.equal(ok.valid, true);
+  assert.equal(ok.normalizedEmail, 'student@diu.edu.bd');
+});
+
+test('validateComplaintSubmission rejects missing required fields with clear messages', () => {
+  const result = validateComplaintSubmission({
+    labId: '',
+    computerId: '',
+    category: '',
+    priority: 'medium',
+    title: 'Hi',
+    description: 'Broken',
+    reporterName: '',
+    reporterStudentId: '',
+  });
+
+  assert.equal(result.valid, false);
+  assert.ok(result.errors.labId);
+  assert.ok(result.errors.computerId);
+  assert.ok(result.errors.category);
+  assert.ok(result.errors.title);
+  assert.ok(result.errors.description);
+  assert.ok(result.errors.reporterName);
+  assert.ok(result.errors.reporterStudentId);
+});
+
+test('validateComplaintSubmission passes when all required fields are valid', () => {
+  const result = validateComplaintSubmission({
+    labId: 1,
+    computerId: 4,
+    category: 'Hardware Malfunction',
+    priority: 'high',
+    title: 'Display flickers after boot',
+    description: 'Monitor loses HDMI signal every 30 seconds during CodeBlocks lab exercise.',
+    reporterName: 'Mehedi Hasan Abid',
+    reporterStudentId: '251-35-118',
+  });
+
+  assert.equal(result.valid, true);
+  assert.deepEqual(result.errors, {});
+});
+
+test('resolveComputerByQrInput matches QR tokens and plain PC codes case-insensitively', () => {
+  const byToken = resolveComputerByQrInput(SEED_COMPUTERS, 'labfix:diu-l101-pc04');
+  assert.equal(byToken?.pcCode, 'DIU-L101-PC04');
+
+  const byCode = resolveComputerByQrInput(SEED_COMPUTERS, 'diu-l204-pc02');
+  assert.equal(byCode?.pcCode, 'DIU-L204-PC02');
+
+  const missing = resolveComputerByQrInput(SEED_COMPUTERS, 'UNKNOWN-PC99');
+  assert.equal(missing, null);
+});
+
+test('computeComputerStatusAfterComplaintChange prioritizes in_progress over pending and operational', () => {
+  assert.equal(computeComputerStatusAfterComplaintChange([]), 'operational');
+  assert.equal(
+    computeComputerStatusAfterComplaintChange([{ status: 'resolved' }]),
+    'operational',
+  );
+  assert.equal(
+    computeComputerStatusAfterComplaintChange([
+      { status: 'resolved' },
+      { status: 'pending' },
+    ]),
+    'issue_reported',
+  );
+  assert.equal(
+    computeComputerStatusAfterComplaintChange([
+      { status: 'pending' },
+      { status: 'in_progress' },
+    ]),
+    'under_maintenance',
+  );
+});
+
+test('filterComplaints filters by status, lab, and search query', () => {
+  const pcMap = new Map(SEED_COMPUTERS.map((pc) => [pc.id, pc]));
+  const labMap = new Map(SEED_LABS.map((lab) => [lab.id, lab]));
+
+  const pendingOnly = filterComplaints(
+    SEED_COMPLAINTS,
+    {
+      search: '',
+      labId: 'all',
+      status: 'pending',
+      priority: 'all',
+      category: 'all',
+      assignedTechnician: 'all',
+    },
+    pcMap,
+    labMap,
+  );
+
+  assert.ok(pendingOnly.length > 0);
+  assert.ok(pendingOnly.every((c) => c.status === 'pending'));
+
+  const searchMatches = filterComplaints(
+    SEED_COMPLAINTS,
+    {
+      search: 'DIU-L101-PC04',
+      labId: 'all',
+      status: 'all',
+      priority: 'all',
+      category: 'all',
+      assignedTechnician: 'all',
+    },
+    pcMap,
+    labMap,
+  );
+  assert.ok(searchMatches.length >= 1);
+});
+
+test('computeLabAnalytics aggregates counts accurately across labs and categories', () => {
+  const analytics = computeLabAnalytics(SEED_LABS, SEED_COMPUTERS, SEED_COMPLAINTS);
+
+  assert.equal(analytics.totalComplaints, SEED_COMPLAINTS.length);
+  assert.equal(
+    analytics.pendingCount + analytics.inProgressCount + analytics.resolvedCount,
+    analytics.totalComplaints,
+  );
+  assert.equal(analytics.totalPcs, SEED_COMPUTERS.length);
+  assert.equal(analytics.byLab.length, SEED_LABS.length);
+});
+
+test('validateLabForm prevents duplicate room codes', () => {
+  const duplicate = validateLabForm(
+    {
+      code: 'AB4-101',
+      name: 'Duplicate Lab',
+      building: 'Knowledge Tower',
+      capacity: 30,
+      leadTechnicianName: 'Abdullah Al Nafi',
+    },
+    SEED_LABS,
+  );
+
+  assert.equal(duplicate.valid, false);
+  assert.ok(duplicate.errors.code);
+});
+
+test('generateQrMatrix produces deterministic 21x21 matrix with finder corners', () => {
+  const m1 = generateQrMatrix('LABFIX:DIU-L101-PC01');
+  const m2 = generateQrMatrix('LABFIX:DIU-L101-PC01');
+  const m3 = generateQrMatrix('LABFIX:DIU-L101-PC02');
+
+  assert.equal(m1.length, 21);
+  assert.equal(m1[0].length, 21);
+  assert.deepEqual(m1, m2);
+  assert.notDeepEqual(m1, m3);
+  assert.equal(m1[0][0], true);
+  assert.equal(m1[3][3], true);
+});
