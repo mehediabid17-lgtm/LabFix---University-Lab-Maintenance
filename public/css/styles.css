@@ -3,7 +3,7 @@
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  --bg-page: #f4f6f9;
+  --bg-page: #d6d3cd;
   --surface-card: #ffffff;
   --surface-inset: #f8fafc;
   --border-crisp: #cbd5e1;
@@ -280,7 +280,7 @@ button {
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--blue-800);
+  color: var(--blue-900);
   padding-top: 0.125rem;
   flex-shrink: 0;
 }
@@ -524,7 +524,7 @@ button {
 }
 
 .nav-item:hover {
-  background: var(--bg-page);
+  background: var(--slate-100);
   border-color: var(--border-crisp);
   color: var(--slate-900);
 }
@@ -568,7 +568,7 @@ button {
 }
 
 .profile-card-btn:hover {
-  background: var(--bg-page);
+  background: var(--slate-100);
   border-color: var(--slate-700);
 }
 
@@ -766,7 +766,7 @@ button {
 .icon-btn:hover,
 .icon-btn-sm:hover,
 .bell-btn:hover {
-  background: var(--bg-page);
+  background: var(--slate-100);
   border-color: var(--border-crisp);
   color: var(--slate-900);
 }
@@ -866,7 +866,7 @@ button {
 }
 
 .notif-item:hover {
-  background: var(--bg-page);
+  background: var(--slate-100);
 }
 
 .notif-item-top {
@@ -1244,7 +1244,7 @@ button {
 }
 
 .btn-outline:hover:not(:disabled) {
-  background: var(--bg-page);
+  background: var(--slate-100);
   border-color: var(--slate-700);
 }
 
@@ -1317,7 +1317,7 @@ button {
 }
 
 .btn-link-sm:hover {
-  background: var(--bg-page);
+  background: var(--slate-100);
   color: var(--blue-900);
 }
 
@@ -1520,7 +1520,7 @@ button {
   align-items: center;
   gap: 0.25rem;
   padding: 0.25rem;
-  background: var(--bg-page);
+  background: var(--slate-100);
   border: 1px solid var(--border-crisp);
   border-radius: 0.5rem;
 }
