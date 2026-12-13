@@ -208,13 +208,19 @@
               <span id="notifications-badge" class="bell-badge tabular-nums" hidden>0</span>
             </button>
 
-            <button type="button" id="topbar-logout-btn" class="btn btn-outline btn-xs">
+            <button
+              type="button"
+              id="topbar-logout-btn"
+              class="btn btn-outline btn-xs"
+              aria-label="Logout"
+              title="Logout"
+            >
               <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
                 <polyline points="16 17 21 12 16 7" />
                 <line x1="21" x2="9" y1="12" y2="12" />
               </svg>
-              <span>Logout</span>
+              <span class="logout-label">Logout</span>
             </button>
 
             <!-- Notification Popover -->
