@@ -338,7 +338,7 @@
                     <input
                       id="qr-lookup-input"
                       type="text"
-                      placeholder="e.g., DIU-L101-PC04 or LABFIX:DIU-L101-PC04"
+                      placeholder="e.g., AB1 - 101 - PC04 or LABFIX:AB1-101-PC04"
                       class="input input-mono flex-1"
                     />
                     <button type="button" id="qr-find-btn" class="btn btn-dark btn-xs">Find PC</button>
@@ -723,7 +723,8 @@
                 </div>
                 <div>
                   <label for="new-lab-capacity" class="field-label">Capacity</label>
-                  <input id="new-lab-capacity" type="number" value="30" class="input input-mono" />
+                  <input id="new-lab-capacity" type="number" min="1" max="200" value="30" class="input input-mono" />
+                  <p id="err-lab-capacity" class="field-error" hidden></p>
                 </div>
               </div>
               <div class="form-footer-split">
@@ -761,6 +762,7 @@
                 <div>
                   <label for="new-pc-cpu" class="field-label">Processor</label>
                   <input id="new-pc-cpu" type="text" value="Intel Core i5-12400" class="input" />
+                  <p id="err-pc-cpu" class="field-error" hidden></p>
                 </div>
                 <div>
                   <label for="new-pc-ram" class="field-label">Memory &amp; Storage</label>
@@ -768,10 +770,12 @@
                     <input id="new-pc-ram" aria-label="RAM Capacity" type="text" value="16 GB DDR4" class="input" />
                     <input id="new-pc-storage" aria-label="Storage Capacity" type="text" value="512 GB NVMe SSD" class="input" />
                   </div>
+                  <p id="err-pc-mem" class="field-error" hidden></p>
                 </div>
                 <div>
                   <label for="new-pc-os" class="field-label">Operating System</label>
                   <input id="new-pc-os" type="text" value="Windows 11 Pro / Ubuntu 22.04" class="input" />
+                  <p id="err-pc-os" class="field-error" hidden></p>
                 </div>
               </div>
               <div class="btn-row justify-end">

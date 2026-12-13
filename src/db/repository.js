@@ -9,12 +9,22 @@ import {
   SEED_LABS,
   SEED_NOTIFICATIONS,
 } from '../lib/seed-data.js';
-import { computeComputerStatusAfterComplaintChange, isValidRole } from '../lib/labfix-logic.js';
+import {
+  computeComputerStatusAfterComplaintChange,
+  isValidRole,
+  normalizeLabCode,
+} from '../lib/labfix-logic.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 let initPromise = null;
+let memorySeqId = 10000;
+
+function nextMemoryId() {
+  memorySeqId += 1;
+  return memorySeqId;
+}
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
@@ -494,10 +504,18 @@ export async function getWorkspaceState(userRole) {
 
 export async function createLaboratory(input) {
   const pool = getPool();
+  const code = normalizeLabCode(input.code);
+  if (!code) {
+    const err = new Error('Laboratory code is required.');
+    err.statusCode = 400;
+    throw err;
+  }
+
   if (!pool) {
-    const code = input.code.trim().toUpperCase();
-    if (memoryStore.labs.some((l) => l.code.toUpperCase() === code)) {
-      throw new Error('Could not create laboratory. Ensure the room code is unique.');
+    if (memoryStore.labs.some((l) => normalizeLabCode(l.code) === code)) {
+      const err = new Error('Could not create laboratory. Ensure the room code is unique.');
+      err.statusCode = 409;
+      throw err;
     }
     const lab = {
       id: Math.max(0, ...memoryStore.labs.map((l) => l.id)) + 1,
@@ -514,7 +532,6 @@ export async function createLaboratory(input) {
 
   try {
     await ensureInitializedDatabase();
-    const code = input.code.trim().toUpperCase();
     const [result] = await pool.execute(
       `INSERT INTO laboratories (code, name, building, capacity, lead_technician_name)
        VALUES (?, ?, ?, ?, ?)`,
@@ -541,9 +558,11 @@ export async function createLaboratory(input) {
     };
   } catch (error) {
     console.error('Create laboratory failed:', error);
-    throw new Error('Could not create laboratory. Ensure the room code is unique.', {
+    const err = new Error('Could not create laboratory. Ensure the room code is unique.', {
       cause: error,
     });
+    err.statusCode = 409;
+    throw err;
   }
 }
 
@@ -563,11 +582,17 @@ function normalizePcNumber(pcNumber) {
   return digits.padStart(2, '0');
 }
 
+function matchesPcSuffix(pcCode, targetSuffix) {
+  if (!pcCode || !targetSuffix) return false;
+  const escaped = targetSuffix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(?:^|[\\s-])${escaped}$`, 'i').test(pcCode.trim());
+}
+
 async function resolveLabForInput(pool, { labId, labCode }) {
-  const cleanCode = typeof labCode === 'string' ? labCode.trim().toUpperCase() : '';
+  const cleanCode = normalizeLabCode(labCode);
   if (!pool) {
     if (cleanCode) {
-      let lab = memoryStore.labs.find((l) => l.code.toUpperCase() === cleanCode);
+      let lab = memoryStore.labs.find((l) => normalizeLabCode(l.code) === cleanCode);
       if (!lab) {
         lab = {
           id: Math.max(0, ...memoryStore.labs.map((l) => l.id)) + 1,
@@ -633,11 +658,7 @@ async function resolveComputerForInput(pool, lab, { computerId, pcNumber }) {
   if (!pool) {
     if (lab && targetSuffix) {
       let pc = memoryStore.computers.find(
-        (c) =>
-          c.labId === lab.id &&
-          (c.pcCode.toUpperCase().endsWith(targetSuffix) ||
-            c.pcCode.toUpperCase().includes(`-${targetSuffix}`) ||
-            c.pcCode.toUpperCase().includes(` ${targetSuffix}`)),
+        (c) => c.labId === lab.id && matchesPcSuffix(c.pcCode, targetSuffix),
       );
       if (!pc) {
         const pcCode = `${lab.code} - ${targetSuffix}`;
@@ -663,12 +684,7 @@ async function resolveComputerForInput(pool, lab, { computerId, pcNumber }) {
 
   if (lab && targetSuffix) {
     const [labPcs] = await pool.execute('SELECT * FROM computers WHERE lab_id = ?', [lab.id]);
-    const match = labPcs.find(
-      (c) =>
-        c.pc_code.toUpperCase().endsWith(targetSuffix) ||
-        c.pc_code.toUpperCase().includes(`-${targetSuffix}`) ||
-        c.pc_code.toUpperCase().includes(` ${targetSuffix}`),
-    );
+    const match = labPcs.find((c) => matchesPcSuffix(c.pc_code, targetSuffix));
     if (match) {
       return {
         id: match.id,
@@ -710,10 +726,17 @@ export async function createComputer(input) {
       throw new Error('Could not find or create laboratory.');
     }
     const code = input.pcCode
-      ? input.pcCode.trim().toUpperCase()
+      ? normalizeLabCode(input.pcCode)
       : `${lab.code} - PC${normalizePcNumber(input.pcNumber)}`;
-    if (memoryStore.computers.some((pc) => pc.pcCode.toUpperCase() === code)) {
-      throw new Error('Could not register workstation. Ensure the PC code is unique.');
+    const qrToken = `LABFIX:${code.replace(/\s+/g, '')}`;
+    if (
+      memoryStore.computers.some(
+        (pc) => pc.pcCode.toUpperCase() === code || pc.qrToken.toUpperCase() === qrToken,
+      )
+    ) {
+      const err = new Error('Could not register workstation. Ensure the PC code is unique.');
+      err.statusCode = 409;
+      throw err;
     }
     const computer = {
       id: Math.max(0, ...memoryStore.computers.map((pc) => pc.id)) + 1,
@@ -724,7 +747,7 @@ export async function createComputer(input) {
       ram: input.ram.trim(),
       storage: input.storage.trim(),
       os: input.os.trim(),
-      qrToken: `LABFIX:${code.replace(/\s+/g, '')}`,
+      qrToken,
       status: 'operational',
       createdAt: new Date().toISOString(),
     };
@@ -739,8 +762,9 @@ export async function createComputer(input) {
       throw new Error('Could not find or create laboratory.');
     }
     const code = input.pcCode
-      ? input.pcCode.trim().toUpperCase()
+      ? normalizeLabCode(input.pcCode)
       : `${lab.code} - PC${normalizePcNumber(input.pcNumber)}`;
+    const qrToken = `LABFIX:${code.replace(/\s+/g, '')}`;
     const [result] = await pool.execute(
       `INSERT INTO computers (pc_code, lab_id, seat_label, cpu, ram, storage, os, qr_token, status)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -752,7 +776,7 @@ export async function createComputer(input) {
         input.ram.trim(),
         input.storage.trim(),
         input.os.trim(),
-        `LABFIX:${code.replace(/\s+/g, '')}`,
+        qrToken,
         'operational',
       ],
     );
@@ -775,9 +799,11 @@ export async function createComputer(input) {
     };
   } catch (error) {
     console.error('Create computer failed:', error);
-    throw new Error('Could not register workstation. Ensure the PC code is unique.', {
+    const err = new Error('Could not register workstation. Ensure the PC code is unique.', {
       cause: error,
     });
+    err.statusCode = 409;
+    throw err;
   }
 }
 
@@ -828,7 +854,7 @@ export async function createComplaint(input) {
       resolvedAt: null,
       logs: [
         {
-          id: Date.now(),
+          id: nextMemoryId(),
           complaintId: nextId,
           authorName: input.reporterName.trim(),
           authorRole: 'student',
@@ -843,7 +869,7 @@ export async function createComplaint(input) {
       memoryStore.complaints.filter((c) => c.computerId === pcRow.id),
     );
     memoryStore.notifications.unshift({
-      id: Date.now(),
+      id: nextMemoryId(),
       recipientRole: 'admin',
       recipientUid: null,
       complaintId: created.id,
@@ -870,8 +896,10 @@ export async function createComplaint(input) {
       throw new Error('Workstation could not be resolved.');
     }
 
-    const [countRows] = await pool.query('SELECT COUNT(*) AS total FROM complaints');
-    const nextNum = 1001 + Number(countRows[0]?.total ?? 0);
+    const [maxRows] = await pool.query(
+      "SELECT COALESCE(MAX(CAST(SUBSTRING(ticket_number, 4) AS UNSIGNED)), 1000) AS maxNum FROM complaints WHERE ticket_number LIKE 'LF-%'",
+    );
+    const nextNum = Math.max(1000, Number(maxRows[0]?.maxNum ?? 1000)) + 1;
     const ticketNumber = `LF-${nextNum}`;
 
     const [result] = await pool.execute(
@@ -968,10 +996,11 @@ export async function updateComplaint(complaintId, updates) {
   if (!pool) {
     const existing = memoryStore.complaints.find((c) => c.id === complaintId);
     if (!existing) {
-      throw new Error('Complaint not found.');
+      const err = new Error('Complaint not found.');
+      err.statusCode = 404;
+      throw err;
     }
     const nowIso = new Date().toISOString();
-    let logSeq = Date.now();
     const addedLogs = [];
 
     if (
@@ -979,7 +1008,7 @@ export async function updateComplaint(complaintId, updates) {
       updates.assignedTechnician !== existing.assignedTechnician
     ) {
       addedLogs.push({
-        id: logSeq++,
+        id: nextMemoryId(),
         complaintId,
         authorName: updates.actorName,
         authorRole: updates.actorRole,
@@ -992,7 +1021,7 @@ export async function updateComplaint(complaintId, updates) {
       if (updates.assignedTechnician) {
         memoryStore.notifications.unshift(
           {
-            id: logSeq++,
+            id: nextMemoryId(),
             recipientRole: 'technician',
             recipientUid: null,
             complaintId,
@@ -1003,7 +1032,7 @@ export async function updateComplaint(complaintId, updates) {
             createdAt: nowIso,
           },
           {
-            id: logSeq++,
+            id: nextMemoryId(),
             recipientRole: 'student',
             recipientUid: existing.reporterUid,
             complaintId,
@@ -1019,7 +1048,7 @@ export async function updateComplaint(complaintId, updates) {
 
     if (updates.priority && updates.priority !== existing.priority) {
       addedLogs.push({
-        id: logSeq++,
+        id: nextMemoryId(),
         complaintId,
         authorName: updates.actorName,
         authorRole: updates.actorRole,
@@ -1032,7 +1061,7 @@ export async function updateComplaint(complaintId, updates) {
     if (updates.status && updates.status !== existing.status) {
       const isResolved = updates.status === 'resolved';
       addedLogs.push({
-        id: logSeq++,
+        id: nextMemoryId(),
         complaintId,
         authorName: updates.actorName,
         authorRole: updates.actorRole,
@@ -1043,7 +1072,7 @@ export async function updateComplaint(complaintId, updates) {
         createdAt: nowIso,
       });
       memoryStore.notifications.unshift({
-        id: logSeq++,
+        id: nextMemoryId(),
         recipientRole: 'student',
         recipientUid: existing.reporterUid,
         complaintId,
@@ -1058,26 +1087,54 @@ export async function updateComplaint(complaintId, updates) {
     }
 
     if (updates.comment && updates.comment.trim()) {
+      const cleanComment = updates.comment.trim();
       addedLogs.push({
-        id: logSeq++,
+        id: nextMemoryId(),
         complaintId,
         authorName: updates.actorName,
         authorRole: updates.actorRole,
         actionType: 'comment',
-        message: updates.comment.trim(),
+        message: cleanComment,
         createdAt: nowIso,
       });
-      memoryStore.notifications.unshift({
-        id: logSeq++,
-        recipientRole: 'student',
-        recipientUid: existing.reporterUid,
-        complaintId,
-        ticketNumber: existing.ticketNumber,
-        title: 'New repair comment',
-        message: `${updates.actorName} commented on ${existing.ticketNumber}: ${updates.comment.trim()}`,
-        isRead: false,
-        createdAt: nowIso,
-      });
+      if (updates.actorRole === 'student') {
+        memoryStore.notifications.unshift({
+          id: nextMemoryId(),
+          recipientRole: 'admin',
+          recipientUid: null,
+          complaintId,
+          ticketNumber: existing.ticketNumber,
+          title: 'Student follow-up note',
+          message: `${updates.actorName} commented on ${existing.ticketNumber}: ${cleanComment}`,
+          isRead: false,
+          createdAt: nowIso,
+        });
+        if (existing.assignedTechnician) {
+          memoryStore.notifications.unshift({
+            id: nextMemoryId(),
+            recipientRole: 'technician',
+            recipientUid: null,
+            complaintId,
+            ticketNumber: existing.ticketNumber,
+            title: 'Student follow-up note',
+            message: `${updates.actorName} commented on ${existing.ticketNumber}: ${cleanComment}`,
+            isRead: false,
+            createdAt: nowIso,
+          });
+        }
+      } else {
+        memoryStore.notifications.unshift({
+          id: nextMemoryId(),
+          recipientRole: 'student',
+          recipientUid: existing.reporterUid,
+          complaintId,
+          ticketNumber: existing.ticketNumber,
+          title: 'New repair comment',
+          message: `${updates.actorName} commented on ${existing.ticketNumber}: ${cleanComment}`,
+          isRead: false,
+          createdAt: nowIso,
+        });
+      }
     }
 
     const nextStatus = updates.status ?? existing.status;
@@ -1116,7 +1173,9 @@ export async function updateComplaint(complaintId, updates) {
     ]);
     const existing = existingRows[0];
     if (!existing) {
-      throw new Error('Complaint not found.');
+      const err = new Error('Complaint not found.');
+      err.statusCode = 404;
+      throw err;
     }
 
     const nextStatus = updates.status ?? existing.status;
@@ -1212,20 +1271,44 @@ export async function updateComplaint(complaintId, updates) {
     }
 
     if (updates.comment && updates.comment.trim()) {
+      const cleanComment = updates.comment.trim();
       logMessages.push({
         actionType: 'comment',
-        message: updates.comment.trim(),
+        message: cleanComment,
       });
-      await pool.execute(
-        `INSERT INTO notifications (recipient_role, recipient_uid, complaint_id, ticket_number, title, message, is_read)
-         VALUES ('student', ?, ?, ?, 'New repair comment', ?, FALSE)`,
-        [
-          existing.reporter_uid,
-          complaintId,
-          existing.ticket_number,
-          `${updates.actorName} commented on ${existing.ticket_number}: ${updates.comment.trim()}`,
-        ],
-      );
+      if (updates.actorRole === 'student') {
+        await pool.execute(
+          `INSERT INTO notifications (recipient_role, recipient_uid, complaint_id, ticket_number, title, message, is_read)
+           VALUES ('admin', NULL, ?, ?, 'Student follow-up note', ?, FALSE)`,
+          [
+            complaintId,
+            existing.ticket_number,
+            `${updates.actorName} commented on ${existing.ticket_number}: ${cleanComment}`,
+          ],
+        );
+        if (existing.assigned_technician) {
+          await pool.execute(
+            `INSERT INTO notifications (recipient_role, recipient_uid, complaint_id, ticket_number, title, message, is_read)
+             VALUES ('technician', NULL, ?, ?, 'Student follow-up note', ?, FALSE)`,
+            [
+              complaintId,
+              existing.ticket_number,
+              `${updates.actorName} commented on ${existing.ticket_number}: ${cleanComment}`,
+            ],
+          );
+        }
+      } else {
+        await pool.execute(
+          `INSERT INTO notifications (recipient_role, recipient_uid, complaint_id, ticket_number, title, message, is_read)
+           VALUES ('student', ?, ?, ?, 'New repair comment', ?, FALSE)`,
+          [
+            existing.reporter_uid,
+            complaintId,
+            existing.ticket_number,
+            `${updates.actorName} commented on ${existing.ticket_number}: ${cleanComment}`,
+          ],
+        );
+      }
     }
 
     for (const entry of logMessages) {
@@ -1238,6 +1321,9 @@ export async function updateComplaint(complaintId, updates) {
 
     await syncComputerStatusFromDb(pool, existing.computer_id);
   } catch (error) {
+    if (error && typeof error === 'object' && error.statusCode === 404) {
+      throw error;
+    }
     console.error('Update complaint failed:', error);
     throw new Error('Could not update complaint.', { cause: error });
   }

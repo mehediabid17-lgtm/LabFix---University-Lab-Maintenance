@@ -11,6 +11,7 @@ import {
   getPcNumbersList,
   isAllowedDiuEmail,
   isValidRole,
+  normalizeLabCode,
   resolveComputerByQrInput,
   validateComplaintSubmission,
   validateComputerForm,
@@ -160,6 +161,16 @@ function getComputersById() {
 
 function getLabsById() {
   return new Map(state.labs.map((lab) => [lab.id, lab]));
+}
+
+function matchesPcNumber(pcCode, pcNum) {
+  if (!pcCode || !pcNum) return false;
+  return new RegExp(`(?:^|[\\s-])PC${pcNum}$`, 'i').test(pcCode.trim());
+}
+
+function extractPcNumberFromCode(pcCode) {
+  const match = typeof pcCode === 'string' ? pcCode.trim().match(/PC(\d{2})$/i) : null;
+  return match ? match[1] : '';
 }
 
 function setBannerError(msg) {
@@ -315,8 +326,12 @@ async function loadCloudWorkspace() {
 
     if (!state.studentLabId || !data.labs.some((l) => l.id === state.studentLabId)) {
       state.studentLabId = data.labs[0]?.id ?? null;
-      const firstPc = data.computers.find((pc) => pc.labId === state.studentLabId);
-      state.studentComputerId = firstPc ? firstPc.id : '';
+    }
+    if (
+      state.studentComputerId &&
+      !data.computers.some((pc) => pc.id === Number(state.studentComputerId))
+    ) {
+      state.studentComputerId = '';
     }
     if (
       !state.selectedWbComplaintId ||
@@ -334,6 +349,15 @@ async function loadCloudWorkspace() {
   }
 }
 
+async function readApiError(res, fallback) {
+  if (res.status === 401) {
+    handleLogout('Your session has expired. Please sign in again.');
+    return new Error('Session expired. Please sign in again.');
+  }
+  const body = await res.json().catch(() => ({}));
+  return new Error(body.error || fallback);
+}
+
 async function saveProfile(updates) {
   if (!state.authUser) {
     throw new Error('User must be signed in.');
@@ -347,8 +371,7 @@ async function saveProfile(updates) {
     }),
   });
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error || 'Failed to save profile.');
+    throw await readApiError(res, 'Failed to save profile.');
   }
   const data = await res.json();
   state.profile = data.user;
@@ -366,8 +389,7 @@ async function submitComplaint(input) {
     body: JSON.stringify(input),
   });
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error || 'Failed to submit complaint.');
+    throw await readApiError(res, 'Failed to submit complaint.');
   }
   const data = await res.json();
   await loadCloudWorkspace();
@@ -383,8 +405,7 @@ async function updateComplaint(complaintId, updates) {
     body: JSON.stringify(updates),
   });
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error || 'Failed to update complaint.');
+    throw await readApiError(res, 'Failed to update complaint.');
   }
   const data = await res.json();
   state.labs = data.labs;
@@ -403,8 +424,7 @@ async function createLab(input) {
     body: JSON.stringify(input),
   });
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error || 'Failed to create laboratory.');
+    throw await readApiError(res, 'Failed to create laboratory.');
   }
   await loadCloudWorkspace();
 }
@@ -418,8 +438,7 @@ async function createComputer(input) {
     body: JSON.stringify(input),
   });
   if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error || 'Failed to register workstation.');
+    throw await readApiError(res, 'Failed to register workstation.');
   }
   await loadCloudWorkspace();
 }
@@ -626,11 +645,13 @@ function renderStudentPortal() {
     qrBtn.hidden = true;
   }
 
-  const targetLabText = state.studentLabInput.trim().toUpperCase();
+  const targetLabText = normalizeLabCode(state.studentLabInput);
   if (targetLabText && state.studentPcNumber) {
     $('student-target-pc-label').textContent = `${targetLabText} - PC${state.studentPcNumber}`;
   } else if (targetLabText) {
     $('student-target-pc-label').textContent = `${targetLabText} (Select PC 01–25)`;
+  } else if (state.studentPcNumber) {
+    $('student-target-pc-label').textContent = `Enter lab · PC${state.studentPcNumber}`;
   } else {
     $('student-target-pc-label').textContent = selectedPc?.pcCode ?? 'Enter lab & select PC';
   }
@@ -670,10 +691,13 @@ function renderStudentPortal() {
       card.querySelector('.pc-card-seat').textContent = pc.seatLabel;
       card.querySelector('.pc-card-specs').textContent = `${pc.cpu} · ${pc.os}`;
       card.addEventListener('click', () => {
+        state.studentLabId = pc.labId;
         state.studentComputerId = pc.id;
         state.studentLabInput = labsById.get(pc.labId)?.code ?? state.studentLabInput;
-        const pcMatch = pc.pcCode.match(/PC(\d{2})$/i);
-        if (pcMatch) state.studentPcNumber = pcMatch[1];
+        const pcNum = extractPcNumberFromCode(pc.pcCode);
+        if (pcNum) state.studentPcNumber = pcNum;
+        $('err-report-lab').hidden = true;
+        $('err-report-pc').hidden = true;
         renderStudentPortal();
       });
       return card;
@@ -756,9 +780,10 @@ function handleStudentSelectLab(labId) {
   }
   const firstPc = state.computers.find((pc) => pc.labId === labId);
   state.studentComputerId = firstPc ? firstPc.id : '';
-  const pcMatch = firstPc?.pcCode.match(/PC(\d{2})$/i);
-  state.studentPcNumber = pcMatch ? pcMatch[1] : '';
+  state.studentPcNumber = firstPc ? extractPcNumberFromCode(firstPc.pcCode) : '';
   state.qrMessage = null;
+  $('err-report-lab').hidden = true;
+  $('err-report-pc').hidden = true;
   renderStudentPortal();
 }
 
@@ -778,9 +803,10 @@ function handleQrLookup(rawCode) {
   state.studentLabId = match.labId;
   state.studentComputerId = match.id;
   state.studentLabInput = labsById.get(match.labId)?.code ?? '';
-  const pcMatch = match.pcCode.match(/PC(\d{2})$/i);
-  state.studentPcNumber = pcMatch ? pcMatch[1] : '';
+  state.studentPcNumber = extractPcNumberFromCode(match.pcCode);
   inputEl.value = match.pcCode;
+  $('err-report-lab').hidden = true;
+  $('err-report-pc').hidden = true;
   state.qrMessage = {
     type: 'success',
     text: `QR matched ${match.pcCode} in ${labsById.get(match.labId)?.code ?? 'Lab'} (${match.seatLabel}).`,
@@ -906,7 +932,10 @@ function renderAdminDashboard() {
       pSel.setAttribute('aria-label', `Priority for ${c.ticketNumber}`);
       pSel.value = c.priority;
       pSel.addEventListener('change', (e) => {
-        void updateComplaint(c.id, { priority: e.target.value });
+        void updateComplaint(c.id, { priority: e.target.value }).catch((err) => {
+          setBannerError(err instanceof Error ? err.message : 'Failed to update priority.');
+          renderAdminDashboard();
+        });
       });
 
       const tSel = tr.querySelector('.q-tech-select');
@@ -920,7 +949,10 @@ function renderAdminDashboard() {
         c.assignedTechnician ?? '',
       );
       tSel.addEventListener('change', (e) => {
-        void updateComplaint(c.id, { assignedTechnician: e.target.value || null });
+        void updateComplaint(c.id, { assignedTechnician: e.target.value || null }).catch((err) => {
+          setBannerError(err instanceof Error ? err.message : 'Failed to assign technician.');
+          renderAdminDashboard();
+        });
       });
 
       renderStatusBadge(tr.querySelector('.q-status-slot'), c.status);
@@ -1022,7 +1054,9 @@ function renderTechnicianWorkbench() {
   }
 
   const activeComplaint =
-    state.complaints.find((c) => c.id === state.selectedWbComplaintId) ?? queue[0] ?? null;
+    queue.length === 0
+      ? null
+      : (queue.find((c) => c.id === state.selectedWbComplaintId) ?? queue[0]);
 
   $('workbench-queue-count').textContent = `Maintenance Queue (${queue.length})`;
 
@@ -1090,6 +1124,7 @@ function renderTechnicianWorkbench() {
       resInput.value = activeComplaint.resolutionSummary ?? '';
       resInput.dataset.complaintId = String(activeComplaint.id);
       $('workbench-comment-input').value = '';
+      $('wb-action-error').hidden = true;
     }
 
     $('wb-start-repair-btn').hidden = activeComplaint.status !== 'pending';
@@ -1344,6 +1379,14 @@ function renderAll() {
 
 /* ==================== CSV EXPORT ==================== */
 
+function csvCell(value) {
+  let str = value === null || value === undefined ? '' : String(value);
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  return `"${str.replace(/"/g, '""')}"`;
+}
+
 function exportCsvReport() {
   const computersById = getComputersById();
   const labsById = getLabsById();
@@ -1361,19 +1404,19 @@ function exportCsvReport() {
     'Created At',
   ];
   const rows = state.complaints.map((c) => [
-    c.ticketNumber,
-    labsById.get(c.labId)?.code ?? '',
-    computersById.get(c.computerId)?.pcCode ?? '',
-    c.category,
-    c.priority,
-    c.status,
-    c.assignedTechnician ?? 'Unassigned',
-    c.reporterName,
-    c.reporterStudentId,
-    `"${c.title.replace(/"/g, '""')}"`,
-    c.createdAt,
+    csvCell(c.ticketNumber),
+    csvCell(labsById.get(c.labId)?.code ?? ''),
+    csvCell(computersById.get(c.computerId)?.pcCode ?? ''),
+    csvCell(c.category),
+    csvCell(c.priority),
+    csvCell(c.status),
+    csvCell(c.assignedTechnician ?? 'Unassigned'),
+    csvCell(c.reporterName),
+    csvCell(c.reporterStudentId),
+    csvCell(c.title),
+    csvCell(c.createdAt),
   ]);
-  const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+  const csv = [headers.map(csvCell).join(','), ...rows.map((r) => r.join(','))].join('\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -1528,11 +1571,20 @@ function bindEvents() {
   // Header
   $('topbar-logout-btn').addEventListener('click', () => handleLogout());
 
-  $('notifications-toggle-btn').addEventListener('click', () => {
+  $('notifications-toggle-btn').addEventListener('click', (e) => {
+    e.stopPropagation();
     state.notificationsOpen = !state.notificationsOpen;
     renderNotifications();
   });
   $('notifications-close-btn').addEventListener('click', () => {
+    state.notificationsOpen = false;
+    renderNotifications();
+  });
+  document.addEventListener('click', (e) => {
+    if (!state.notificationsOpen) return;
+    const popover = $('notifications-popover');
+    const toggleBtn = $('notifications-toggle-btn');
+    if (popover.contains(e.target) || toggleBtn.contains(e.target)) return;
     state.notificationsOpen = false;
     renderNotifications();
   });
@@ -1568,40 +1620,40 @@ function bindEvents() {
   $('report-lab-input').addEventListener('input', (e) => {
     const val = e.target.value;
     state.studentLabInput = val;
-    const upper = val.trim().toUpperCase();
-    const matchLab = state.labs.find((l) => l.code.toUpperCase() === upper);
+    const normalizedLab = normalizeLabCode(val);
+    if (normalizedLab) {
+      $('err-report-lab').hidden = true;
+    }
+    const matchLab = state.labs.find((l) => normalizeLabCode(l.code) === normalizedLab);
     if (matchLab) {
       state.studentLabId = matchLab.id;
       if (state.studentPcNumber) {
         const targetPc = state.computers.find(
-          (pc) =>
-            pc.labId === matchLab.id &&
-            pc.pcCode.toUpperCase().includes(`PC${state.studentPcNumber}`),
+          (pc) => pc.labId === matchLab.id && matchesPcNumber(pc.pcCode, state.studentPcNumber),
         );
         state.studentComputerId = targetPc ? targetPc.id : '';
+      } else {
+        state.studentComputerId = '';
       }
     } else {
       state.studentComputerId = '';
     }
-    const targetLabText = upper;
-    if (targetLabText && state.studentPcNumber) {
-      $('student-target-pc-label').textContent = `${targetLabText} - PC${state.studentPcNumber}`;
-    } else if (targetLabText) {
-      $('student-target-pc-label').textContent = `${targetLabText} (Select PC 01–25)`;
-    } else {
-      $('student-target-pc-label').textContent = 'Enter lab & select PC';
-    }
+    renderStudentPortal();
   });
   $('report-pc-select').addEventListener('change', (e) => {
     const pcNum = e.target.value;
     state.studentPcNumber = pcNum;
-    const upper = state.studentLabInput.trim().toUpperCase();
-    const matchLab = state.labs.find((l) => l.code.toUpperCase() === upper);
+    if (pcNum) {
+      $('err-report-pc').hidden = true;
+    }
+    const normalizedLab = normalizeLabCode(state.studentLabInput);
+    const matchLab = state.labs.find((l) => normalizeLabCode(l.code) === normalizedLab);
     if (!pcNum) {
       state.studentComputerId = '';
     } else if (matchLab) {
-      const computersInLab = state.computers.filter((pc) => pc.labId === matchLab.id);
-      const targetPc = computersInLab.find((pc) => pc.pcCode.toUpperCase().includes(`PC${pcNum}`));
+      const targetPc = state.computers.find(
+        (pc) => pc.labId === matchLab.id && matchesPcNumber(pc.pcCode, pcNum),
+      );
       state.studentComputerId = targetPc ? targetPc.id : '';
     } else {
       state.studentComputerId = '';
@@ -1622,14 +1674,12 @@ function bindEvents() {
     const title = $('report-title').value;
     const description = $('report-description').value;
 
-    const labCode = $('report-lab-input').value.trim();
+    const labCode = normalizeLabCode($('report-lab-input').value);
     const pcNumber = $('report-pc-select').value;
 
     const validation = validateComplaintSubmission({
       labCode,
       pcNumber,
-      labId: labCode ? undefined : state.studentLabId,
-      computerId: state.studentComputerId,
       category,
       priority,
       title,
@@ -1658,7 +1708,7 @@ function bindEvents() {
     btn.textContent = 'Submitting Complaint...';
     try {
       const created = await submitComplaint({
-        labCode: labCode.toUpperCase(),
+        labCode,
         pcNumber,
         category,
         priority,
@@ -1670,6 +1720,8 @@ function bindEvents() {
       state.createdTicket = created;
       state.studentLabId = created.labId;
       state.studentComputerId = created.computerId;
+      state.studentLabInput = getLabsById().get(created.labId)?.code ?? labCode;
+      state.studentPcNumber = pcNumber;
       $('report-title').value = '';
       $('report-description').value = '';
       $('report-category').value = '';
@@ -1750,21 +1802,47 @@ function bindEvents() {
     renderAdminDashboard();
   });
 
+  function clearAddLabErrors() {
+    for (const id of ['err-lab-code', 'err-lab-name', 'err-lab-capacity', 'err-lab-form']) {
+      $(id).hidden = true;
+      $(id).textContent = '';
+    }
+  }
+
+  function clearAddPcErrors() {
+    for (const id of [
+      'err-pc-lab',
+      'err-pc-number',
+      'err-pc-seat',
+      'err-pc-cpu',
+      'err-pc-mem',
+      'err-pc-os',
+      'err-pc-form',
+    ]) {
+      $(id).hidden = true;
+      $(id).textContent = '';
+    }
+  }
+
   $('toggle-add-lab-btn').addEventListener('click', () => {
+    clearAddLabErrors();
     state.showAddLab = !state.showAddLab;
     state.showAddComputer = false;
     renderAdminDashboard();
   });
   $('cancel-add-lab-btn').addEventListener('click', () => {
+    clearAddLabErrors();
     state.showAddLab = false;
     renderAdminDashboard();
   });
   $('toggle-add-pc-btn').addEventListener('click', () => {
+    clearAddPcErrors();
     state.showAddComputer = !state.showAddComputer;
     state.showAddLab = false;
     renderAdminDashboard();
   });
   $('cancel-add-pc-btn').addEventListener('click', () => {
+    clearAddPcErrors();
     state.showAddComputer = false;
     renderAdminDashboard();
   });
@@ -1784,7 +1862,10 @@ function bindEvents() {
     $('err-lab-code').textContent = validation.errors.code ?? '';
     $('err-lab-name').hidden = !validation.errors.name;
     $('err-lab-name').textContent = validation.errors.name ?? '';
-    $('err-lab-form').hidden = true;
+    $('err-lab-capacity').hidden = !validation.errors.capacity;
+    $('err-lab-capacity').textContent = validation.errors.capacity ?? '';
+    $('err-lab-form').hidden = !validation.errors.leadTechnicianName;
+    $('err-lab-form').textContent = validation.errors.leadTechnicianName ?? '';
     if (!validation.valid) return;
 
     const formattedCode = validation.formattedCode;
@@ -1796,6 +1877,8 @@ function bindEvents() {
       await createLab({ code: formattedCode, name, building, capacity, leadTechnicianName });
       $('new-lab-code').value = '';
       $('new-lab-name').value = '';
+      $('new-lab-capacity').value = '30';
+      clearAddLabErrors();
       state.showAddLab = false;
       renderAll();
     } catch (err) {
@@ -1829,6 +1912,13 @@ function bindEvents() {
       validation.errors.pcNumber || validation.errors.pcCode || '';
     $('err-pc-seat').hidden = !validation.errors.seatLabel;
     $('err-pc-seat').textContent = validation.errors.seatLabel ?? '';
+    $('err-pc-cpu').hidden = !validation.errors.cpu;
+    $('err-pc-cpu').textContent = validation.errors.cpu ?? '';
+    const memError = validation.errors.ram || validation.errors.storage || '';
+    $('err-pc-mem').hidden = !memError;
+    $('err-pc-mem').textContent = memError;
+    $('err-pc-os').hidden = !validation.errors.os;
+    $('err-pc-os').textContent = validation.errors.os ?? '';
     $('err-pc-form').hidden = true;
     if (!validation.valid) return;
 
@@ -1852,6 +1942,7 @@ function bindEvents() {
       });
       $('new-pc-lab').value = '';
       $('new-pc-seat').value = '';
+      clearAddPcErrors();
       state.showAddComputer = false;
       renderAll();
     } catch (err) {
@@ -2014,18 +2105,31 @@ function bindEvents() {
   });
   $('detail-priority').addEventListener('change', (e) => {
     if (state.modalComplaintId && state.activeRole === 'admin') {
-      void updateComplaint(state.modalComplaintId, { priority: e.target.value });
+      $('cm-comment-error').hidden = true;
+      void updateComplaint(state.modalComplaintId, { priority: e.target.value }).catch((err) => {
+        $('cm-comment-error').hidden = false;
+        $('cm-comment-error').textContent =
+          err instanceof Error ? err.message : 'Failed to update priority.';
+        renderComplaintModal();
+      });
     }
   });
   $('detail-tech').addEventListener('change', (e) => {
     if (state.modalComplaintId && (state.activeRole === 'admin' || state.activeRole === 'technician')) {
+      $('cm-comment-error').hidden = true;
       void updateComplaint(state.modalComplaintId, {
         assignedTechnician: e.target.value || null,
+      }).catch((err) => {
+        $('cm-comment-error').hidden = false;
+        $('cm-comment-error').textContent =
+          err instanceof Error ? err.message : 'Failed to assign technician.';
+        renderComplaintModal();
       });
     }
   });
   $('detail-status').addEventListener('change', (e) => {
     if (!state.modalComplaintId || (state.activeRole !== 'admin' && state.activeRole !== 'technician')) return;
+    $('cm-comment-error').hidden = true;
     const complaint = state.complaints.find((c) => c.id === state.modalComplaintId);
     const next = e.target.value;
     void updateComplaint(state.modalComplaintId, {
@@ -2034,6 +2138,11 @@ function bindEvents() {
         next === 'resolved'
           ? complaint?.resolutionSummary?.trim() || 'Issue verified and fixed on workstation.'
           : null,
+    }).catch((err) => {
+      $('cm-comment-error').hidden = false;
+      $('cm-comment-error').textContent =
+        err instanceof Error ? err.message : 'Failed to update status.';
+      renderComplaintModal();
     });
   });
   $('cm-comment-form').addEventListener('submit', async (e) => {
@@ -2077,9 +2186,10 @@ function bindEvents() {
       state.activeView = 'student:report';
       state.studentLabId = pc.labId;
       state.studentLabInput = getLabsById().get(pc.labId)?.code ?? '';
-      const pcMatch = pc.pcCode.match(/PC(\d{2})$/i);
-      state.studentPcNumber = pcMatch ? pcMatch[1] : '';
+      state.studentPcNumber = extractPcNumberFromCode(pc.pcCode);
       state.studentComputerId = pc.id;
+      $('err-report-lab').hidden = true;
+      $('err-report-pc').hidden = true;
       state.qrMessage = {
         type: 'success',
         text: `Selected ${pc.pcCode} (${pc.seatLabel}).`,
@@ -2089,12 +2199,16 @@ function bindEvents() {
     }
   });
 
-  // Escape closes active modal
+  // Escape closes active modal or notifications popover
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (state.modalQrComputerId !== null) closeQrModal();
     else if (state.modalComplaintId !== null) closeComplaintModal();
     else if (state.profileModalOpen) closeProfileModal();
+    else if (state.notificationsOpen) {
+      state.notificationsOpen = false;
+      renderNotifications();
+    }
   });
 }
 

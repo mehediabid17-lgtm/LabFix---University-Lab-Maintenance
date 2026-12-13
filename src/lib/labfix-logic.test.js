@@ -7,8 +7,10 @@ import {
   generateQrMatrix,
   isAllowedDiuEmail,
   isValidRole,
+  normalizeLabCode,
   resolveComputerByQrInput,
   validateComplaintSubmission,
+  validateComputerForm,
   validateLabForm,
   validateLoginForm,
 } from './labfix-logic.js';
@@ -244,4 +246,59 @@ test('generateQrMatrix produces deterministic 21x21 matrix with finder corners',
   assert.notDeepEqual(m1, m3);
   assert.equal(m1[0][0], true);
   assert.equal(m1[3][3], true);
+  assert.equal(generateQrMatrix(null).length, 21);
+});
+
+test('normalizeLabCode collapses spaces and handles non-strings safely', () => {
+  assert.equal(normalizeLabCode('  ab4   611  '), 'AB4 611');
+  assert.equal(normalizeLabCode(null), '');
+
+  const dup = validateLabForm(
+    {
+      code: '  ab1 -   101 ',
+      name: 'Duplicate Lab',
+      capacity: 30,
+      leadTechnicianName: 'Supranto Kermaker',
+    },
+    SEED_LABS,
+  );
+  assert.equal(dup.valid, false);
+  assert.ok(dup.errors.code);
+});
+
+test('validateComplaintSubmission and resolveComputerByQrInput safely handle null/non-string inputs', () => {
+  const res = validateComplaintSubmission(null);
+  assert.equal(res.valid, false);
+  assert.ok(res.errors.labId);
+  assert.ok(res.errors.computerId);
+  assert.ok(res.errors.category);
+  assert.ok(res.errors.reporterName);
+  assert.ok(res.errors.reporterStudentId);
+
+  assert.equal(resolveComputerByQrInput(SEED_COMPUTERS, null), null);
+  assert.equal(resolveComputerByQrInput(null, 'AB1-101-PC04'), null);
+});
+
+test('validateComputerForm blocks duplicate QR tokens across spaced/hyphenated lab variants', () => {
+  const dupPc = validateComputerForm(
+    {
+      pcNumber: '01',
+      labCode: 'AB1-101',
+      seatLabel: 'Row A Seat 01',
+      cpu: 'Core i5',
+      ram: '16 GB',
+      storage: '512 GB',
+      os: 'Windows 11',
+    },
+    SEED_COMPUTERS,
+  );
+  assert.equal(dupPc.valid, false);
+  assert.ok(dupPc.errors.pcCode);
+});
+
+test('filterComplaints safely defaults omitted filter keys', () => {
+  const pcMap = new Map(SEED_COMPUTERS.map((pc) => [pc.id, pc]));
+  const labMap = new Map(SEED_LABS.map((lab) => [lab.id, lab]));
+  const all = filterComplaints(SEED_COMPLAINTS, {}, pcMap, labMap);
+  assert.equal(all.length, SEED_COMPLAINTS.length);
 });

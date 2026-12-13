@@ -88,28 +88,41 @@ export const TECHNICIAN_ROSTER = [
   { name: 'Supranto Kermaker', specialty: 'Networking & Software Systems', id: 'TECH-289' },
 ];
 
+export function normalizeLabCode(code) {
+  if (typeof code !== 'string') return '';
+  return code.trim().replace(/\s+/g, ' ').toUpperCase();
+}
+
 export function validateComplaintSubmission(input) {
   const errors = {};
+  const str = (v) => (typeof v === 'string' ? v : '');
+  const labCode = normalizeLabCode(str(input?.labCode));
+  const pcNumber = str(input?.pcNumber).trim();
+  const category = str(input?.category).trim();
+  const reporterName = str(input?.reporterName).trim();
+  const reporterStudentId = str(input?.reporterStudentId).trim();
+  const title = str(input?.title).trim();
+  const description = str(input?.description).trim();
 
-  if (!input.labCode?.trim() && !input.labId) {
+  if (!labCode && !input?.labId) {
     errors.labId = 'Enter laboratory code / room (e.g., AB4 611).';
   }
-  if (!input.pcNumber?.trim() && !input.computerId) {
+  if (!pcNumber && !input?.computerId) {
     errors.computerId = 'Select a workstation PC number.';
   }
-  if (!input.category) {
-    errors.category = 'Choose a problem category.';
+  if (!category || !PROBLEM_CATEGORIES.includes(category)) {
+    errors.category = 'Choose a valid problem category.';
   }
-  if (!input.reporterName.trim()) {
+  if (!reporterName) {
     errors.reporterName = 'Enter your full name.';
   }
-  if (!input.reporterStudentId.trim()) {
+  if (!reporterStudentId) {
     errors.reporterStudentId = 'Enter your student ID (e.g., 251-35-118).';
   }
-  if (input.title.trim().length < 5) {
+  if (title.length < 5) {
     errors.title = 'Enter a concise issue summary (at least 5 characters).';
   }
-  if (input.description.trim().length < 12) {
+  if (description.length < 12) {
     errors.description = 'Describe the symptoms in at least 12 characters so technicians can diagnose it.';
   }
 
@@ -121,22 +134,25 @@ export function validateComplaintSubmission(input) {
 
 export function validateLabForm(input, existingLabs) {
   const errors = {};
-  const code = typeof input.code === 'string' ? input.code.trim() : '';
-  const formattedCode = code;
+  const formattedCode = normalizeLabCode(input?.code);
+  const labs = Array.isArray(existingLabs) ? existingLabs : [];
+  const name = typeof input?.name === 'string' ? input.name.trim() : '';
+  const capacity = Number(input?.capacity);
+  const leadTech = typeof input?.leadTechnicianName === 'string' ? input.leadTechnicianName.trim() : '';
 
-  if (!code) {
+  if (!formattedCode) {
     errors.code = 'Enter laboratory code / room (e.g., AB4 611).';
-  } else if (existingLabs.some((lab) => lab.code.toUpperCase() === formattedCode.toUpperCase())) {
+  } else if (labs.some((lab) => normalizeLabCode(lab.code) === formattedCode)) {
     errors.code = `Laboratory code ${formattedCode} already exists.`;
   }
 
-  if (!input.name || input.name.trim().length < 3) {
-    errors.name = 'Enter the laboratory name.';
+  if (name.length < 3) {
+    errors.name = 'Enter the laboratory name (at least 3 characters).';
   }
-  if (!Number.isFinite(input.capacity) || input.capacity < 1 || input.capacity > 200) {
+  if (!Number.isFinite(capacity) || capacity < 1 || capacity > 200) {
     errors.capacity = 'Capacity must be between 1 and 200 workstations.';
   }
-  if (!input.leadTechnicianName?.trim()) {
+  if (!leadTech) {
     errors.leadTechnicianName = 'Assign a lead technician.';
   }
 
@@ -149,36 +165,42 @@ export function validateLabForm(input, existingLabs) {
 
 export function validateComputerForm(input, existingComputers) {
   const errors = {};
-  const pcNumber = input.pcNumber;
-  const labCode = typeof input.labCode === 'string' ? input.labCode.trim().toUpperCase() : '';
+  const computers = Array.isArray(existingComputers) ? existingComputers : [];
+  const rawPc = typeof input?.pcNumber === 'string' ? input.pcNumber.trim().replace(/^PC/i, '') : '';
+  const pcNumber = rawPc ? rawPc.padStart(2, '0') : '';
+  const labCode = normalizeLabCode(input?.labCode);
   const pcCode = labCode ? `${labCode} - PC${pcNumber}` : `PC${pcNumber}`;
   const qrToken = `LABFIX:${pcCode.replace(/\s+/g, '')}`;
 
-  if (!labCode && !input.labId) {
+  if (!labCode && !input?.labId) {
     errors.labCode = 'Enter laboratory code / room (e.g., AB4 611).';
   }
-  if (!pcNumber) {
+  if (!pcNumber || !/^\d{2}$/.test(pcNumber)) {
     errors.pcNumber = 'Select a PC number from 01 to 25.';
   } else if (
     labCode &&
-    existingComputers.some((pc) => pc.pcCode.toUpperCase() === pcCode.toUpperCase())
+    computers.some(
+      (pc) =>
+        pc.pcCode.toUpperCase() === pcCode.toUpperCase() ||
+        pc.qrToken.toUpperCase() === qrToken.toUpperCase(),
+    )
   ) {
     errors.pcCode = `Workstation ${pcCode} is already registered.`;
   }
 
-  if (!input.seatLabel?.trim()) {
+  if (typeof input?.seatLabel !== 'string' || !input.seatLabel.trim()) {
     errors.seatLabel = 'Enter seat or row location.';
   }
-  if (!input.cpu?.trim()) {
+  if (typeof input?.cpu !== 'string' || !input.cpu.trim()) {
     errors.cpu = 'Specify CPU model.';
   }
-  if (!input.ram?.trim()) {
+  if (typeof input?.ram !== 'string' || !input.ram.trim()) {
     errors.ram = 'Specify RAM capacity.';
   }
-  if (!input.storage?.trim()) {
+  if (typeof input?.storage !== 'string' || !input.storage.trim()) {
     errors.storage = 'Specify storage configuration.';
   }
-  if (!input.os?.trim()) {
+  if (typeof input?.os !== 'string' || !input.os.trim()) {
     errors.os = 'Specify operating system.';
   }
 
@@ -192,24 +214,27 @@ export function validateComputerForm(input, existingComputers) {
 }
 
 export function resolveComputerByQrInput(computers, rawInput) {
+  if (!Array.isArray(computers) || typeof rawInput !== 'string') return null;
   const normalized = rawInput.trim().toUpperCase();
   if (!normalized) return null;
 
   const cleanCode = normalized.startsWith('LABFIX:')
     ? normalized.slice('LABFIX:'.length).trim()
     : normalized;
+  const compactClean = cleanCode.replace(/\s+/g, '');
 
   return (
     computers.find(
       (pc) =>
         pc.qrToken.toUpperCase() === normalized ||
-        pc.pcCode.toUpperCase().replace(/\s+/g, '') === cleanCode.replace(/\s+/g, '') ||
+        pc.pcCode.toUpperCase().replace(/\s+/g, '') === compactClean ||
         pc.pcCode.toUpperCase() === cleanCode,
     ) ?? null
   );
 }
 
 export function computeComputerStatusAfterComplaintChange(complaintsForComputer) {
+  if (!Array.isArray(complaintsForComputer)) return 'operational';
   if (complaintsForComputer.some((c) => c.status === 'in_progress')) {
     return 'under_maintenance';
   }
@@ -220,26 +245,32 @@ export function computeComputerStatusAfterComplaintChange(complaintsForComputer)
 }
 
 export function filterComplaints(complaints, filters, computersById, labsById) {
-  const query = (filters.search || '').trim().toLowerCase();
-  const labQuery = (filters.labQuery || '').trim().toLowerCase();
+  if (!Array.isArray(complaints)) return [];
+  const f = filters || {};
+  const query = typeof f.search === 'string' ? f.search.trim().toLowerCase() : '';
+  const labQuery = typeof f.labQuery === 'string' ? f.labQuery.trim().toLowerCase() : '';
+  const statusFilter = f.status ?? 'all';
+  const priorityFilter = f.priority ?? 'all';
+  const categoryFilter = f.category ?? 'all';
+  const techFilter = f.assignedTechnician ?? 'all';
 
   return complaints.filter((complaint) => {
-    const pc = computersById.get(complaint.computerId);
-    const lab = labsById.get(complaint.labId);
+    const pc = computersById?.get(complaint.computerId);
+    const lab = labsById?.get(complaint.labId);
 
-    if (filters.labId && filters.labId !== 'all' && complaint.labId !== filters.labId) return false;
+    if (f.labId && f.labId !== 'all' && complaint.labId !== f.labId) return false;
     if (labQuery) {
       const labMatch = [lab?.code ?? '', lab?.name ?? '', pc?.pcCode ?? '']
         .join(' ')
         .toLowerCase();
       if (!labMatch.includes(labQuery)) return false;
     }
-    if (filters.status !== 'all' && complaint.status !== filters.status) return false;
-    if (filters.priority !== 'all' && complaint.priority !== filters.priority) return false;
-    if (filters.category !== 'all' && complaint.category !== filters.category) return false;
+    if (statusFilter !== 'all' && complaint.status !== statusFilter) return false;
+    if (priorityFilter !== 'all' && complaint.priority !== priorityFilter) return false;
+    if (categoryFilter !== 'all' && complaint.category !== categoryFilter) return false;
     if (
-      filters.assignedTechnician !== 'all' &&
-      (complaint.assignedTechnician ?? 'unassigned') !== filters.assignedTechnician
+      techFilter !== 'all' &&
+      (complaint.assignedTechnician ?? 'unassigned') !== techFilter
     ) {
       return false;
     }
@@ -382,9 +413,10 @@ export function generateQrMatrix(value) {
     return topLeft || topRight || bottomLeft || timing;
   };
 
+  const text = typeof value === 'string' ? value : String(value ?? '');
   let hash = 2166136261;
-  for (let i = 0; i < value.length; i++) {
-    hash ^= value.charCodeAt(i);
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
     hash = Math.imul(hash, 16777619);
   }
 

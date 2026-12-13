@@ -1348,6 +1348,11 @@ button {
   box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.2);
 }
 
+.select option {
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
 .input-mono {
   font-family: var(--font-mono);
 }
@@ -1359,6 +1364,7 @@ button {
 
 .btn-row > .input.select-xs {
   width: 8.5rem;
+  max-width: 100%;
 }
 
 .select-inline {
@@ -2125,6 +2131,9 @@ button {
 
 .modal-dialog {
   width: 100%;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
   background: rgba(255, 255, 255, 0.32);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -2144,6 +2153,7 @@ button {
   gap: 1rem;
   padding: 1.125rem 1.5rem;
   border-bottom: 1px solid var(--border-crisp);
+  flex-shrink: 0;
 }
 
 .modal-header-top {
@@ -2158,12 +2168,14 @@ button {
 
 .modal-body {
   padding: 1.5rem;
+  overflow-y: auto;
+  flex: 1 1 auto;
 }
 
 .modal-body-scroll {
   padding: 1.5rem;
-  max-height: 80vh;
   overflow-y: auto;
+  flex: 1 1 auto;
 }
 
 .modal-footer-btns {
@@ -2342,5 +2354,45 @@ button {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .login-page::before,
+  .app-shell::before,
+  .topbar,
+  .current-page-bar,
+  .icon-btn,
+  #qr-modal-print-btn,
+  #qr-modal-report-btn {
+    display: none !important;
+  }
+
+  body,
+  .app-shell {
+    background: #ffffff !important;
+  }
+
+  .app-shell:has(~ #qr-modal:not([hidden])),
+  .app-shell:has(~ #complaint-modal:not([hidden])) {
+    display: none !important;
+  }
+
+  .modal-backdrop {
+    position: static !important;
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    padding: 0 !important;
+  }
+
+  .modal-dialog {
+    max-height: none !important;
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+    background: #ffffff !important;
+  }
+
+  .modal-body-scroll {
+    overflow: visible !important;
   }
 }

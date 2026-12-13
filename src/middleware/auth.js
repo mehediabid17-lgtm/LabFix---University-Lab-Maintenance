@@ -14,9 +14,11 @@ export function signSessionToken(payload) {
 }
 
 export function verifySessionToken(token) {
+  if (typeof token !== 'string' || !token) return null;
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [encoded, sig] = parts;
+  if (!encoded || !sig) return null;
   const expected = crypto
     .createHmac('sha256', SESSION_SECRET)
     .update(encoded)
@@ -26,7 +28,12 @@ export function verifySessionToken(token) {
   if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
     return null;
   }
-  return JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+  try {
+    const decoded = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+    return decoded && typeof decoded === 'object' && !Array.isArray(decoded) ? decoded : null;
+  } catch {
+    return null;
+  }
 }
 
 export const requireAuth = async (req, res, next) => {
