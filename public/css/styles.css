@@ -648,10 +648,28 @@ button {
   border-color: var(--border-crisp);
 }
 
+.topbar-user-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.topbar-user-name {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--slate-900);
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .topbar-user-email {
   display: none;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   font-weight: 500;
   color: var(--slate-700);
   max-width: 15rem;

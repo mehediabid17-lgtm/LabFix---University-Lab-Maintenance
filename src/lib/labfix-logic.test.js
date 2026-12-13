@@ -3,6 +3,8 @@ import test from 'node:test';
 import {
   computeComputerStatusAfterComplaintChange,
   computeLabAnalytics,
+  deriveIdFromEmail,
+  deriveNameFromEmail,
   filterComplaints,
   generateQrMatrix,
   isAllowedDiuEmail,
@@ -301,4 +303,13 @@ test('filterComplaints safely defaults omitted filter keys', () => {
   const labMap = new Map(SEED_LABS.map((lab) => [lab.id, lab]));
   const all = filterComplaints(SEED_COMPLAINTS, {}, pcMap, labMap);
   assert.equal(all.length, SEED_COMPLAINTS.length);
+});
+
+test('deriveNameFromEmail and deriveIdFromEmail extract display names and IDs from DIU emails', () => {
+  assert.equal(deriveNameFromEmail('mehedi.hasan@diu.edu.bd'), 'Mehedi Hasan');
+  assert.equal(deriveNameFromEmail('supranto_kermaker17@diu.edu.bd'), 'Supranto Kermaker');
+  assert.equal(deriveNameFromEmail('abid251-35-118@diu.edu.bd'), 'Abid');
+  assert.equal(deriveIdFromEmail('abid251-35-118@diu.edu.bd'), '251-35-118');
+  assert.equal(deriveNameFromEmail('251-35-118@diu.edu.bd'), 'DIU Student (251-35-118)');
+  assert.equal(deriveIdFromEmail('251-35-118@diu.edu.bd'), '251-35-118');
 });

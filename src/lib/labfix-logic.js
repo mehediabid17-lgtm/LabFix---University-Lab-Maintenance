@@ -28,6 +28,40 @@ export function isAllowedDiuEmail(email) {
   return domain === ALLOWED_SIGNIN_DOMAIN;
 }
 
+export function deriveIdFromEmail(email) {
+  if (typeof email !== 'string') return '';
+  const local = email.trim().split('@')[0] || '';
+  const match = local.match(/\d{2,3}-\d{2}-\d+/);
+  return match ? match[0] : '';
+}
+
+export function deriveNameFromEmail(email) {
+  if (typeof email !== 'string' || !email.trim()) return 'DIU Member';
+  const rawLocal = email.trim().split('@')[0] || 'DIU Member';
+  const embeddedId = deriveIdFromEmail(email);
+
+  if (embeddedId && rawLocal.toLowerCase() === embeddedId.toLowerCase()) {
+    return `DIU Student (${embeddedId})`;
+  }
+
+  let cleaned = embeddedId ? rawLocal.replace(embeddedId, ' ') : rawLocal;
+  cleaned = cleaned.replace(/([a-z])([A-Z])/g, '$1 $2');
+
+  const words = cleaned
+    .split(/[._\-\s]+/)
+    .map((part) => part.replace(/\d+$/g, '').trim())
+    .filter((part) => /[a-zA-Z]/.test(part))
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase());
+
+  if (words.length > 0) {
+    return words.join(' ');
+  }
+  if (embeddedId) {
+    return `DIU Student (${embeddedId})`;
+  }
+  return 'DIU Member';
+}
+
 export function validateLoginForm(input) {
   const errors = {};
   const email = typeof input?.email === 'string' ? input.email.trim().toLowerCase() : '';

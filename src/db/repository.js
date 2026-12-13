@@ -11,6 +11,8 @@ import {
 } from '../lib/seed-data.js';
 import {
   computeComputerStatusAfterComplaintChange,
+  deriveIdFromEmail,
+  deriveNameFromEmail,
   isValidRole,
   normalizeLabCode,
 } from '../lib/labfix-logic.js';
@@ -232,21 +234,11 @@ async function initializeMysql(pool) {
 }
 
 function deriveDefaultDisplayName(email) {
-  const local = email.split('@')[0] || 'DIU Member';
-  if (/^\d{3}-\d{2}-\d+$/.test(local)) {
-    return `DIU Student (${local})`;
-  }
-  return local
-    .split(/[._-]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
+  return deriveNameFromEmail(email);
 }
 
 function deriveDefaultMemberId(email) {
-  const local = email.split('@')[0] || '';
-  if (/^\d{3}-\d{2}-\d+$/.test(local)) return local;
-  return '';
+  return deriveIdFromEmail(email);
 }
 
 export async function authenticateOrRegisterDiuUser({ email, password, role, fullName }) {

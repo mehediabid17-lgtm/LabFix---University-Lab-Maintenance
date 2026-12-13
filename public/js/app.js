@@ -6,6 +6,8 @@ import {
   TECHNICIAN_ROSTER,
   computeComputerStatusAfterComplaintChange,
   computeLabAnalytics,
+  deriveIdFromEmail,
+  deriveNameFromEmail,
   filterComplaints,
   formatRelativeTime,
   getPcNumbersList,
@@ -282,6 +284,8 @@ function handleLogout(reasonMessage = null) {
   closeComplaintModal();
   closeQrModal();
   resetWorkspaceState();
+  $('report-name').value = '';
+  $('report-student-id').value = '';
   $('login-password').value = '';
   state.loginPasswordVisible = false;
   $('login-password').type = 'password';
@@ -525,6 +529,11 @@ function renderShell() {
   $('header-nav').replaceChildren(...navNodes);
 
   const userEmail = state.profile?.email || state.authUser?.email || '';
+  const userName =
+    state.profile?.fullName?.trim() ||
+    state.authUser?.fullName?.trim() ||
+    deriveNameFromEmail(userEmail);
+  $('topbar-user-name').textContent = userName;
   $('topbar-user-email').textContent = userEmail;
   applyRoleBadge($('topbar-role-badge'), activeRole);
 
@@ -589,11 +598,13 @@ function renderNotifications() {
 }
 
 function syncStudentProfileInputs() {
-  if (!state.profile) return;
-  if (state.profile.fullName) $('report-name').value = state.profile.fullName;
-  if (state.profile.studentOrStaffId) {
-    $('report-student-id').value = state.profile.studentOrStaffId;
-  }
+  const email = state.profile?.email || state.authUser?.email || '';
+  const derivedName = state.profile?.fullName?.trim() || deriveNameFromEmail(email);
+  const derivedId = state.profile?.studentOrStaffId?.trim() || deriveIdFromEmail(email);
+  $('report-name').value = derivedName;
+  $('report-student-id').value = derivedId;
+  if (derivedName) $('err-report-name').hidden = true;
+  if (derivedId) $('err-report-student-id').hidden = true;
 }
 
 function renderStudentPortal() {
