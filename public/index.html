@@ -156,89 +156,28 @@
 
     <!-- ==================== AUTHENTICATED WORKSPACE SHELL ==================== -->
     <div id="app-shell" class="app-shell" hidden>
-      <!-- Desktop Sidebar -->
-      <aside class="desktop-sidebar" id="desktop-sidebar">
-        <div class="sidebar-panel" id="sidebar-panel-template-host">
-          <div class="sidebar-brand">
-            <div>
-              <span class="brand-title">LabFix</span>
-              <p class="brand-subtitle">DIU Lab Maintenance</p>
-            </div>
-            <button
-              type="button"
-              id="mobile-nav-close-btn"
-              aria-label="Close navigation menu"
-              class="icon-btn mobile-only"
-            >
-              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M18 6 6 18" />
-                <path d="m6 6 12 12" />
-              </svg>
-            </button>
-          </div>
-
-          <nav aria-label="Primary Sidebar Navigation" class="sidebar-nav" id="sidebar-nav"></nav>
-
-          <div class="sidebar-footer">
-            <button type="button" id="open-profile-btn" class="profile-card-btn">
-              <svg class="icon-lg text-slate-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="10" />
-                <circle cx="12" cy="10" r="3" />
-                <path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662" />
-              </svg>
-              <div class="profile-card-meta">
-                <p class="profile-card-name" id="sidebar-profile-name">DIU User</p>
-                <p class="profile-card-status" id="sidebar-profile-email">user@diu.edu.bd</p>
-              </div>
-              <span class="role-badge" id="sidebar-role-badge">Student</span>
-            </button>
-
-            <button type="button" id="sidebar-logout-btn" class="btn btn-outline btn-xs btn-block-left">
-              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" x2="9" y1="12" y2="12" />
-              </svg>
-              <span>Logout</span>
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      <!-- Mobile Slide-Over Backdrop -->
-      <div id="mobile-nav-backdrop" class="mobile-nav-backdrop" hidden></div>
-
       <!-- Main Workspace Column -->
       <div class="workspace-main-col">
         <header class="topbar">
           <div class="topbar-left">
-            <button
-              type="button"
-              id="mobile-nav-open-btn"
-              aria-label="Open navigation menu"
-              class="icon-btn mobile-only"
-            >
-              <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="4" x2="20" y1="12" y2="12" />
-                <line x1="4" x2="20" y1="6" y2="6" />
-                <line x1="4" x2="20" y1="18" y2="18" />
-              </svg>
-            </button>
+            <div class="topbar-brand">
+              <span class="topbar-brand-mark" aria-hidden="true">LF</span>
+              <span class="topbar-brand-title">LabFix</span>
+            </div>
 
-            <nav aria-label="Breadcrumb" class="breadcrumb">
-              <span class="breadcrumb-brand">LabFix</span>
-              <span class="breadcrumb-sep" aria-hidden="true">/</span>
-              <span class="breadcrumb-role" id="breadcrumb-role">Student Portal</span>
-              <span class="breadcrumb-sep hide-sm" aria-hidden="true">/</span>
-              <span class="breadcrumb-view" id="breadcrumb-view">Report Issue</span>
-            </nav>
+            <nav aria-label="Primary Navigation" class="topbar-nav" id="header-nav"></nav>
           </div>
 
           <div class="topbar-right">
-            <div class="topbar-user-meta">
+            <button
+              type="button"
+              id="open-profile-btn"
+              class="topbar-profile-btn"
+              title="Account &amp; Campus Profile"
+            >
               <span class="topbar-user-email" id="topbar-user-email">user@diu.edu.bd</span>
               <span class="role-badge" id="topbar-role-badge">Student</span>
-            </div>
+            </button>
 
             <button
               type="button"
@@ -308,6 +247,11 @@
         </header>
 
         <main class="main-container">
+          <!-- Current Page Title -->
+          <div id="current-page-bar" class="current-page-bar">
+            <span id="current-page-title" class="current-page-title">Report Issue</span>
+          </div>
+
           <!-- Error Banner -->
           <div id="banner-error" role="alert" class="banner-error" hidden>
             <span id="banner-error-text"></span>
@@ -454,7 +398,7 @@
                 <div class="grid-2">
                   <div>
                     <label for="report-lab-input" class="field-label">Laboratory Code / Room</label>
-                    <input id="report-lab-input" type="text" placeholder="AB4-611" class="input input-mono" />
+                    <input id="report-lab-input" type="text" placeholder="AB4 611" class="input input-mono" />
                     <p id="err-report-lab" class="field-error" hidden></p>
                   </div>
                   <div>
@@ -527,18 +471,27 @@
                 <button type="button" class="seg-btn" data-status="resolved">Resolved</button>
               </div>
 
-              <div class="search-box">
-                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.3-4.3" />
-                </svg>
-                <label for="student-complaint-search" class="sr-only">Search complaints</label>
+              <div class="btn-row">
+                <label for="student-lab-filter" class="text-xs font-medium text-slate-600">Laboratory:</label>
                 <input
-                  id="student-complaint-search"
-                  type="search"
-                  placeholder="Search ticket, PC code, or issue..."
-                  class="input input-search"
+                  id="student-lab-filter"
+                  type="text"
+                  placeholder="AB4 611"
+                  class="input input-mono select-xs"
                 />
+                <div class="search-box">
+                  <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                  <label for="student-complaint-search" class="sr-only">Search complaints</label>
+                  <input
+                    id="student-complaint-search"
+                    type="search"
+                    placeholder="Search ticket, PC code, or issue..."
+                    class="input input-search"
+                  />
+                </div>
               </div>
             </div>
 
@@ -605,8 +558,19 @@
             <div class="grid-12">
               <div class="col-6 card stack-sm">
                 <div class="card-header-row">
-                  <h2 class="card-title">Issues by Laboratory</h2>
-                  <span class="card-subtitle">Open vs Resolved</span>
+                  <div>
+                    <h2 class="card-title">Issues by Laboratory</h2>
+                    <span class="card-subtitle">Open vs Resolved</span>
+                  </div>
+                  <div class="btn-row">
+                    <label for="admin-overview-lab-filter" class="text-xs font-medium text-slate-600">Laboratory:</label>
+                    <input
+                      id="admin-overview-lab-filter"
+                      type="text"
+                      placeholder="AB4 611"
+                      class="input input-mono select-xs"
+                    />
+                  </div>
                 </div>
                 <div id="admin-by-lab-list" class="stack-sm"></div>
               </div>
@@ -665,7 +629,7 @@
               <div class="grid-3">
                 <div>
                   <label for="filter-lab" class="field-label-muted">Laboratory</label>
-                  <select id="filter-lab" class="select select-xs"></select>
+                  <input id="filter-lab" type="text" placeholder="AB4 611" class="input input-mono select-xs" />
                 </div>
                 <div>
                   <label for="filter-priority" class="field-label-muted">Priority</label>
@@ -737,7 +701,7 @@
               <div class="grid-3">
                 <div>
                   <label for="new-lab-code" class="field-label">Laboratory Code / Room</label>
-                  <input id="new-lab-code" type="text" placeholder="AB4-611" class="input input-mono" />
+                  <input id="new-lab-code" type="text" placeholder="AB4 611" class="input input-mono" />
                   <p id="err-lab-code" class="field-error" hidden></p>
                 </div>
                 <div>
@@ -773,8 +737,9 @@
                   <p id="err-pc-number" class="field-error" hidden></p>
                 </div>
                 <div>
-                  <label for="new-pc-lab" class="field-label">Laboratory</label>
-                  <select id="new-pc-lab" class="select"></select>
+                  <label for="new-pc-lab" class="field-label">Laboratory Code / Room</label>
+                  <input id="new-pc-lab" type="text" placeholder="AB4 611" class="input input-mono" />
+                  <p id="err-pc-lab" class="field-error" hidden></p>
                 </div>
                 <div>
                   <label for="new-pc-seat" class="field-label">Seat Location</label>
@@ -811,8 +776,8 @@
               <div class="table-toolbar">
                 <h2 class="card-title" id="admin-pcs-count">Registered Workstations (0)</h2>
                 <div class="btn-row">
-                  <label for="asset-lab-filter" class="text-xs text-slate-600">Filter by Lab:</label>
-                  <select id="asset-lab-filter" class="select select-xs"></select>
+                  <label for="asset-lab-filter" class="text-xs text-slate-600">Laboratory:</label>
+                  <input id="asset-lab-filter" type="text" placeholder="AB4 611" class="input input-mono select-xs" />
                 </div>
               </div>
               <div class="table-scroll">
@@ -855,18 +820,27 @@
                 <button type="button" class="seg-btn" data-status="resolved">Resolved</button>
               </div>
 
-              <div class="search-box">
-                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.3-4.3" />
-                </svg>
-                <label for="workbench-search" class="sr-only">Search workbench tasks</label>
+              <div class="btn-row">
+                <label for="workbench-lab-filter" class="text-xs font-medium text-slate-600">Laboratory:</label>
                 <input
-                  id="workbench-search"
-                  type="search"
-                  placeholder="Filter by ticket, PC code, or issue..."
-                  class="input input-search"
+                  id="workbench-lab-filter"
+                  type="text"
+                  placeholder="AB4 611"
+                  class="input input-mono select-xs"
                 />
+                <div class="search-box">
+                  <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                  <label for="workbench-search" class="sr-only">Search workbench tasks</label>
+                  <input
+                    id="workbench-search"
+                    type="search"
+                    placeholder="Filter by ticket, PC code, or issue..."
+                    class="input input-search"
+                  />
+                </div>
               </div>
             </div>
 
@@ -1028,6 +1002,15 @@
                 <p class="page-subtitle">
                   Inspect hardware specifications, current health state, and past maintenance logs for any lab PC.
                 </p>
+              </div>
+              <div class="btn-row">
+                <label for="tech-lookup-lab-filter" class="text-xs font-medium text-slate-600">Laboratory:</label>
+                <input
+                  id="tech-lookup-lab-filter"
+                  type="text"
+                  placeholder="AB4 611"
+                  class="input input-mono select-xs"
+                />
               </div>
             </div>
             <div id="tech-lookup-grid" class="grid-3"></div>

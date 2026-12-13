@@ -152,10 +152,10 @@ async function startServer() {
 
   app.post('/api/computers', requireAuth, requireRole('admin'), async (req, res) => {
     try {
-      const { pcCode, labId, seatLabel, cpu, ram, storage, os } = req.body;
+      const { pcCode, pcNumber, labId, labCode, seatLabel, cpu, ram, storage, os } = req.body;
       if (
-        !pcCode?.trim() ||
-        !labId ||
+        (!pcCode?.trim() && !pcNumber?.trim()) ||
+        (!labId && !labCode?.trim()) ||
         !seatLabel?.trim() ||
         !cpu?.trim() ||
         !ram?.trim() ||
@@ -167,7 +167,9 @@ async function startServer() {
       }
       const computer = await createComputer({
         pcCode,
-        labId: Number(labId),
+        pcNumber,
+        labId: labId ? Number(labId) : undefined,
+        labCode,
         seatLabel,
         cpu,
         ram,
@@ -186,6 +188,8 @@ async function startServer() {
       const {
         computerId,
         labId,
+        labCode,
+        pcNumber,
         reporterName,
         reporterStudentId,
         category,
@@ -195,8 +199,8 @@ async function startServer() {
       } = req.body;
 
       if (
-        !computerId ||
-        !labId ||
+        (!computerId && !pcNumber?.trim()) ||
+        (!labId && !labCode?.trim()) ||
         !reporterName?.trim() ||
         !reporterStudentId?.trim() ||
         !category ||
@@ -208,8 +212,10 @@ async function startServer() {
       }
 
       const complaint = await createComplaint({
-        computerId: Number(computerId),
-        labId: Number(labId),
+        computerId: computerId ? Number(computerId) : undefined,
+        labId: labId ? Number(labId) : undefined,
+        labCode,
+        pcNumber,
         reporterUid: req.user.uid,
         reporterName,
         reporterStudentId,

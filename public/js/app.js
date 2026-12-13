@@ -67,26 +67,32 @@ const state = {
 
   // Student state
   studentLabId: null,
+  studentLabInput: '',
+  studentPcNumber: '',
   studentComputerId: '',
   qrMessage: null,
   createdTicket: null,
   studentStatusFilter: 'all',
+  studentLabFilter: '',
   studentSearch: '',
 
   // Admin state
+  adminOverviewLabFilter: '',
   adminSearch: '',
   adminStatusFilter: 'all',
-  adminLabFilter: 'all',
+  adminLabFilter: '',
   adminPriorityFilter: 'all',
   adminCategoryFilter: 'all',
-  assetLabFilter: 'all',
+  assetLabFilter: '',
   showAddLab: false,
   showAddComputer: false,
 
   // Technician state
   techFilter: 'all',
   wbStatusFilter: 'all',
+  wbLabFilter: '',
   wbSearch: '',
+  techLookupLabFilter: '',
   selectedWbComplaintId: null,
 
   // Modals
@@ -229,22 +235,28 @@ function resetWorkspaceState() {
   state.bannerError = null;
   state.notificationsOpen = false;
   state.studentLabId = null;
+  state.studentLabInput = '';
+  state.studentPcNumber = '';
   state.studentComputerId = '';
   state.qrMessage = null;
   state.createdTicket = null;
   state.studentStatusFilter = 'all';
+  state.studentLabFilter = '';
   state.studentSearch = '';
+  state.adminOverviewLabFilter = '';
   state.adminSearch = '';
   state.adminStatusFilter = 'all';
-  state.adminLabFilter = 'all';
+  state.adminLabFilter = '';
   state.adminPriorityFilter = 'all';
   state.adminCategoryFilter = 'all';
-  state.assetLabFilter = 'all';
+  state.assetLabFilter = '';
   state.showAddLab = false;
   state.showAddComputer = false;
   state.techFilter = 'all';
   state.wbStatusFilter = 'all';
+  state.wbLabFilter = '';
   state.wbSearch = '';
+  state.techLookupLabFilter = '';
   state.selectedWbComplaintId = null;
   state.profileModalOpen = false;
   state.modalComplaintId = null;
@@ -255,7 +267,6 @@ function resetWorkspaceState() {
 
 function handleLogout(reasonMessage = null) {
   logOut();
-  closeMobileNav();
   closeProfileModal();
   closeComplaintModal();
   closeQrModal();
@@ -489,32 +500,18 @@ function renderShell() {
     btn.querySelector('.nav-label').textContent = item.label;
     btn.addEventListener('click', () => {
       selectView(item.view);
-      closeMobileNav();
     });
     return btn;
   });
-  $('sidebar-nav').replaceChildren(...navNodes);
+  $('header-nav').replaceChildren(...navNodes);
 
   const userEmail = state.profile?.email || state.authUser?.email || '';
-  const userName = state.profile?.fullName || userEmail || 'DIU User';
-
-  $('sidebar-profile-name').textContent = userName;
-  $('sidebar-profile-email').textContent = userEmail;
-  applyRoleBadge($('sidebar-role-badge'), activeRole);
-
   $('topbar-user-email').textContent = userEmail;
   applyRoleBadge($('topbar-role-badge'), activeRole);
 
-  const roleLabel =
-    activeRole === 'student'
-      ? 'Student Portal'
-      : activeRole === 'admin'
-        ? 'Department Admin'
-        : 'Technician Workbench';
   const activeNavLabel =
     navItems.find((item) => item.view === state.activeView)?.label ?? 'Workspace';
-  $('breadcrumb-role').textContent = roleLabel;
-  $('breadcrumb-view').textContent = activeNavLabel;
+  $('current-page-title').textContent = activeNavLabel;
 
   $('banner-error').hidden = !state.bannerError;
   $('banner-error-text').textContent = state.bannerError ?? '';
@@ -629,7 +626,14 @@ function renderStudentPortal() {
     qrBtn.hidden = true;
   }
 
-  $('student-target-pc-label').textContent = selectedPc?.pcCode ?? 'Select a PC on the left';
+  const targetLabText = state.studentLabInput.trim().toUpperCase();
+  if (targetLabText && state.studentPcNumber) {
+    $('student-target-pc-label').textContent = `${targetLabText} - PC${state.studentPcNumber}`;
+  } else if (targetLabText) {
+    $('student-target-pc-label').textContent = `${targetLabText} (Select PC 01–25)`;
+  } else {
+    $('student-target-pc-label').textContent = selectedPc?.pcCode ?? 'Enter lab & select PC';
+  }
 
   // Lab tabs
   const tabNodes = state.labs.map((lab) => {
@@ -667,6 +671,9 @@ function renderStudentPortal() {
       card.querySelector('.pc-card-specs').textContent = `${pc.cpu} · ${pc.os}`;
       card.addEventListener('click', () => {
         state.studentComputerId = pc.id;
+        state.studentLabInput = labsById.get(pc.labId)?.code ?? state.studentLabInput;
+        const pcMatch = pc.pcCode.match(/PC(\d{2})$/i);
+        if (pcMatch) state.studentPcNumber = pcMatch[1];
         renderStudentPortal();
       });
       return card;
@@ -675,9 +682,8 @@ function renderStudentPortal() {
   }
 
   // Form inputs
-  const currentSelectedLab = labsById.get(state.studentLabId);
-  if ($('report-lab-input')) {
-    $('report-lab-input').value = currentSelectedLab?.code ?? '';
+  if ($('report-lab-input') && document.activeElement !== $('report-lab-input')) {
+    $('report-lab-input').value = state.studentLabInput;
   }
   populateSelect(
     $('report-pc-select'),
@@ -692,12 +698,16 @@ function renderStudentPortal() {
   document.querySelectorAll('#student-status-filters .seg-btn').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.status === state.studentStatusFilter);
   });
+  if ($('student-lab-filter') && document.activeElement !== $('student-lab-filter')) {
+    $('student-lab-filter').value = state.studentLabFilter;
+  }
 
   const filtered = filterComplaints(
     state.complaints,
     {
       search: state.studentSearch,
       labId: 'all',
+      labQuery: state.studentLabFilter,
       status: state.studentStatusFilter,
       priority: 'all',
       category: 'all',
@@ -740,8 +750,14 @@ function renderStudentPortal() {
 
 function handleStudentSelectLab(labId) {
   state.studentLabId = labId;
+  const lab = getLabsById().get(labId);
+  if (lab) {
+    state.studentLabInput = lab.code;
+  }
   const firstPc = state.computers.find((pc) => pc.labId === labId);
   state.studentComputerId = firstPc ? firstPc.id : '';
+  const pcMatch = firstPc?.pcCode.match(/PC(\d{2})$/i);
+  state.studentPcNumber = pcMatch ? pcMatch[1] : '';
   state.qrMessage = null;
   renderStudentPortal();
 }
@@ -754,13 +770,16 @@ function handleQrLookup(rawCode) {
   if (!match) {
     state.qrMessage = {
       type: 'error',
-      text: `No workstation found for "${query.trim() || 'empty input'}". Try DIU-L101-PC04.`,
+      text: `No workstation found for "${query.trim() || 'empty input'}". Try AB1-101-PC04.`,
     };
     renderStudentPortal();
     return;
   }
   state.studentLabId = match.labId;
   state.studentComputerId = match.id;
+  state.studentLabInput = labsById.get(match.labId)?.code ?? '';
+  const pcMatch = match.pcCode.match(/PC(\d{2})$/i);
+  state.studentPcNumber = pcMatch ? pcMatch[1] : '';
   inputEl.value = match.pcCode;
   state.qrMessage = {
     type: 'success',
@@ -784,8 +803,22 @@ function renderAdminDashboard() {
   $('kpi-resolution-meta').textContent =
     `${analytics.resolutionRate}% resolved · ${analytics.avgResolutionHours}h avg`;
 
-  const maxTotal = Math.max(1, ...analytics.byLab.map((r) => r.total));
-  const labBarNodes = analytics.byLab.map((row) => {
+  if (
+    $('admin-overview-lab-filter') &&
+    document.activeElement !== $('admin-overview-lab-filter')
+  ) {
+    $('admin-overview-lab-filter').value = state.adminOverviewLabFilter;
+  }
+  const overviewLabQuery = state.adminOverviewLabFilter.trim().toLowerCase();
+  const overviewLabs = overviewLabQuery
+    ? analytics.byLab.filter(
+        (r) =>
+          r.labCode.toLowerCase().includes(overviewLabQuery) ||
+          r.labName.toLowerCase().includes(overviewLabQuery),
+      )
+    : analytics.byLab;
+  const maxTotal = Math.max(1, ...overviewLabs.map((r) => r.total));
+  const labBarNodes = overviewLabs.map((row) => {
     const el = cloneTemplate('tpl-admin-lab-bar');
     el.querySelector('.lab-bar-code').textContent = row.labCode;
     el.querySelector('.lab-bar-title').textContent = row.labName;
@@ -829,20 +862,16 @@ function renderAdminDashboard() {
   document.querySelectorAll('#admin-status-filters .seg-btn').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.status === state.adminStatusFilter);
   });
-  populateSelect(
-    $('filter-lab'),
-    [
-      { value: 'all', label: 'All Laboratories' },
-      ...state.labs.map((l) => ({ value: l.id, label: `${l.code} — ${l.name}` })),
-    ],
-    state.adminLabFilter,
-  );
+  if ($('filter-lab') && document.activeElement !== $('filter-lab')) {
+    $('filter-lab').value = state.adminLabFilter;
+  }
 
   const filteredQueue = filterComplaints(
     state.complaints,
     {
       search: state.adminSearch,
-      labId: state.adminLabFilter,
+      labId: 'all',
+      labQuery: state.adminLabFilter,
       status: state.adminStatusFilter,
       priority: state.adminPriorityFilter,
       category: state.adminCategoryFilter,
@@ -911,19 +940,9 @@ function renderAdminDashboard() {
       $('new-pc-number').value || '01',
     );
   }
-  populateSelect(
-    $('new-pc-lab'),
-    state.labs.map((l) => ({ value: l.id, label: `${l.code} — ${l.name}` })),
-    $('new-pc-lab').value || state.labs[0]?.id || '',
-  );
-  populateSelect(
-    $('asset-lab-filter'),
-    [
-      { value: 'all', label: 'All Laboratories' },
-      ...state.labs.map((l) => ({ value: l.id, label: l.code })),
-    ],
-    state.assetLabFilter,
-  );
+  if ($('asset-lab-filter') && document.activeElement !== $('asset-lab-filter')) {
+    $('asset-lab-filter').value = state.assetLabFilter;
+  }
 
   const labCards = state.labs.map((lab) => {
     const labPcs = state.computers.filter((pc) => pc.labId === lab.id);
@@ -942,10 +961,17 @@ function renderAdminDashboard() {
   });
   $('admin-labs-grid').replaceChildren(...labCards);
 
-  const filteredPcs =
-    state.assetLabFilter === 'all'
-      ? state.computers
-      : state.computers.filter((pc) => pc.labId === Number(state.assetLabFilter));
+  const assetLabQuery = state.assetLabFilter.trim().toLowerCase();
+  const filteredPcs = !assetLabQuery
+    ? state.computers
+    : state.computers.filter((pc) => {
+        const lab = labsById.get(pc.labId);
+        return (
+          (lab?.code ?? '').toLowerCase().includes(assetLabQuery) ||
+          (lab?.name ?? '').toLowerCase().includes(assetLabQuery) ||
+          pc.pcCode.toLowerCase().includes(assetLabQuery)
+        );
+      });
 
   $('admin-pcs-count').textContent = `Registered Workstations (${filteredPcs.length})`;
   const pcRows = filteredPcs.map((pc) => {
@@ -969,12 +995,19 @@ function renderTechnicianWorkbench() {
   document.querySelectorAll('#workbench-status-filters .seg-btn').forEach((btn) => {
     btn.classList.toggle('is-active', btn.dataset.status === state.wbStatusFilter);
   });
+  if ($('workbench-lab-filter') && document.activeElement !== $('workbench-lab-filter')) {
+    $('workbench-lab-filter').value = state.wbLabFilter;
+  }
+  if ($('tech-lookup-lab-filter') && document.activeElement !== $('tech-lookup-lab-filter')) {
+    $('tech-lookup-lab-filter').value = state.techLookupLabFilter;
+  }
 
   const queue = filterComplaints(
     state.complaints,
     {
       search: state.wbSearch,
       labId: 'all',
+      labQuery: state.wbLabFilter,
       status: state.wbStatusFilter,
       priority: 'all',
       category: 'all',
@@ -1102,7 +1135,19 @@ function renderTechnicianWorkbench() {
   }
 
   // Workstation Lookup Grid
-  const lookupCards = state.computers.map((pc) => {
+  const lookupLabQuery = state.techLookupLabFilter.trim().toLowerCase();
+  const lookupPcs = !lookupLabQuery
+    ? state.computers
+    : state.computers.filter((pc) => {
+        const lab = labsById.get(pc.labId);
+        return (
+          (lab?.code ?? '').toLowerCase().includes(lookupLabQuery) ||
+          (lab?.name ?? '').toLowerCase().includes(lookupLabQuery) ||
+          pc.pcCode.toLowerCase().includes(lookupLabQuery)
+        );
+      });
+
+  const lookupCards = lookupPcs.map((pc) => {
     const lab = labsById.get(pc.labId);
     const openCount = state.complaints.filter(
       (c) => c.computerId === pc.id && c.status !== 'resolved',
@@ -1297,17 +1342,7 @@ function renderAll() {
   renderQrModal();
 }
 
-/* ==================== MOBILE NAV & CSV EXPORT ==================== */
-
-function openMobileNav() {
-  $('desktop-sidebar').classList.add('is-mobile-open');
-  $('mobile-nav-backdrop').hidden = false;
-}
-
-function closeMobileNav() {
-  $('desktop-sidebar').classList.remove('is-mobile-open');
-  $('mobile-nav-backdrop').hidden = true;
-}
+/* ==================== CSV EXPORT ==================== */
 
 function exportCsvReport() {
   const computersById = getComputersById();
@@ -1490,12 +1525,7 @@ function bindEvents() {
     }
   });
 
-  // Sidebar & Header
-  $('mobile-nav-open-btn').addEventListener('click', openMobileNav);
-  $('mobile-nav-close-btn').addEventListener('click', closeMobileNav);
-  $('mobile-nav-backdrop').addEventListener('click', closeMobileNav);
-
-  $('sidebar-logout-btn').addEventListener('click', () => handleLogout());
+  // Header
   $('topbar-logout-btn').addEventListener('click', () => handleLogout());
 
   $('notifications-toggle-btn').addEventListener('click', () => {
@@ -1523,7 +1553,7 @@ function bindEvents() {
     if (state.createdTicket) openComplaintModal(state.createdTicket.id);
   });
 
-  $('simulate-qr-btn').addEventListener('click', () => handleQrLookup('LABFIX:DIU-L101-PC05'));
+  $('simulate-qr-btn').addEventListener('click', () => handleQrLookup('LABFIX:AB1-101-PC05'));
   $('qr-find-btn').addEventListener('click', () => handleQrLookup());
   $('qr-lookup-input').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
@@ -1536,26 +1566,45 @@ function bindEvents() {
   });
 
   $('report-lab-input').addEventListener('input', (e) => {
-    const val = e.target.value.trim().toUpperCase();
-    const matchLab = state.labs.find(
-      (l) => l.code.toUpperCase() === val || l.code.toUpperCase().includes(val),
-    );
+    const val = e.target.value;
+    state.studentLabInput = val;
+    const upper = val.trim().toUpperCase();
+    const matchLab = state.labs.find((l) => l.code.toUpperCase() === upper);
     if (matchLab) {
       state.studentLabId = matchLab.id;
-      const firstPc = state.computers.find((pc) => pc.labId === matchLab.id);
-      state.studentComputerId = firstPc ? firstPc.id : '';
-      renderStudentPortal();
+      if (state.studentPcNumber) {
+        const targetPc = state.computers.find(
+          (pc) =>
+            pc.labId === matchLab.id &&
+            pc.pcCode.toUpperCase().includes(`PC${state.studentPcNumber}`),
+        );
+        state.studentComputerId = targetPc ? targetPc.id : '';
+      }
+    } else {
+      state.studentComputerId = '';
+    }
+    const targetLabText = upper;
+    if (targetLabText && state.studentPcNumber) {
+      $('student-target-pc-label').textContent = `${targetLabText} - PC${state.studentPcNumber}`;
+    } else if (targetLabText) {
+      $('student-target-pc-label').textContent = `${targetLabText} (Select PC 01–25)`;
+    } else {
+      $('student-target-pc-label').textContent = 'Enter lab & select PC';
     }
   });
   $('report-pc-select').addEventListener('change', (e) => {
     const pcNum = e.target.value;
     state.studentPcNumber = pcNum;
+    const upper = state.studentLabInput.trim().toUpperCase();
+    const matchLab = state.labs.find((l) => l.code.toUpperCase() === upper);
     if (!pcNum) {
       state.studentComputerId = '';
-    } else {
-      const computersInLab = state.computers.filter((pc) => pc.labId === Number(state.studentLabId));
+    } else if (matchLab) {
+      const computersInLab = state.computers.filter((pc) => pc.labId === matchLab.id);
       const targetPc = computersInLab.find((pc) => pc.pcCode.toUpperCase().includes(`PC${pcNum}`));
       state.studentComputerId = targetPc ? targetPc.id : '';
+    } else {
+      state.studentComputerId = '';
     }
     renderStudentPortal();
   });
@@ -1573,16 +1622,13 @@ function bindEvents() {
     const title = $('report-title').value;
     const description = $('report-description').value;
 
-    const labInputVal = $('report-lab-input').value.trim();
-    const labsById = getLabsById();
-    const matchedLab =
-      state.labs.find((l) => l.code.toUpperCase() === labInputVal.toUpperCase()) ||
-      labsById.get(state.studentLabId) ||
-      state.labs[0];
-    const labId = matchedLab ? matchedLab.id : state.studentLabId;
+    const labCode = $('report-lab-input').value.trim();
+    const pcNumber = $('report-pc-select').value;
 
     const validation = validateComplaintSubmission({
-      labId,
+      labCode,
+      pcNumber,
+      labId: labCode ? undefined : state.studentLabId,
       computerId: state.studentComputerId,
       category,
       priority,
@@ -1612,8 +1658,8 @@ function bindEvents() {
     btn.textContent = 'Submitting Complaint...';
     try {
       const created = await submitComplaint({
-        labId: Number(state.studentLabId),
-        computerId: Number(state.studentComputerId),
+        labCode: labCode.toUpperCase(),
+        pcNumber,
         category,
         priority,
         title: title.trim(),
@@ -1622,6 +1668,8 @@ function bindEvents() {
         reporterStudentId: reporterStudentId.trim(),
       });
       state.createdTicket = created;
+      state.studentLabId = created.labId;
+      state.studentComputerId = created.computerId;
       $('report-title').value = '';
       $('report-description').value = '';
       $('report-category').value = '';
@@ -1642,13 +1690,19 @@ function bindEvents() {
       renderStudentPortal();
     });
   });
+  $('student-lab-filter').addEventListener('input', (e) => {
+    state.studentLabFilter = e.target.value;
+    renderStudentPortal();
+  });
   $('student-complaint-search').addEventListener('input', (e) => {
     state.studentSearch = e.target.value;
     renderStudentPortal();
   });
   $('student-reset-filters-btn').addEventListener('click', () => {
     state.studentStatusFilter = 'all';
+    state.studentLabFilter = '';
     state.studentSearch = '';
+    $('student-lab-filter').value = '';
     $('student-complaint-search').value = '';
     renderStudentPortal();
   });
@@ -1656,6 +1710,10 @@ function bindEvents() {
   // Admin Dashboard
   $('admin-export-csv-btn').addEventListener('click', exportCsvReport);
   $('admin-goto-queue-btn').addEventListener('click', () => selectView('admin:queue'));
+  $('admin-overview-lab-filter').addEventListener('input', (e) => {
+    state.adminOverviewLabFilter = e.target.value;
+    renderAdminDashboard();
+  });
 
   document.querySelectorAll('#admin-status-filters .seg-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -1667,8 +1725,8 @@ function bindEvents() {
     state.adminSearch = e.target.value;
     renderAdminDashboard();
   });
-  $('filter-lab').addEventListener('change', (e) => {
-    state.adminLabFilter = e.target.value === 'all' ? 'all' : Number(e.target.value);
+  $('filter-lab').addEventListener('input', (e) => {
+    state.adminLabFilter = e.target.value;
     renderAdminDashboard();
   });
   $('filter-priority').addEventListener('change', (e) => {
@@ -1682,10 +1740,11 @@ function bindEvents() {
   $('admin-clear-filters-btn').addEventListener('click', () => {
     state.adminSearch = '';
     state.adminStatusFilter = 'all';
-    state.adminLabFilter = 'all';
+    state.adminLabFilter = '';
     state.adminPriorityFilter = 'all';
     state.adminCategoryFilter = 'all';
     $('admin-queue-search').value = '';
+    $('filter-lab').value = '';
     $('filter-priority').value = 'all';
     $('filter-category').value = 'all';
     renderAdminDashboard();
@@ -1729,7 +1788,7 @@ function bindEvents() {
     if (!validation.valid) return;
 
     const formattedCode = validation.formattedCode;
-    const building = formattedCode.split(/[-–]/)[0]?.trim().toUpperCase() || 'AB4';
+    const building = formattedCode.split(/[\s\-–]+/)[0]?.trim().toUpperCase() || 'AB4';
     const btn = $('save-lab-btn');
     btn.disabled = true;
     btn.textContent = 'Saving...';
@@ -1752,9 +1811,7 @@ function bindEvents() {
   $('add-pc-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const pcNumber = $('new-pc-number').value;
-    const labId = Number($('new-pc-lab').value);
-    const lab = state.labs.find((l) => l.id === labId);
-    const labCode = lab?.code ?? 'AB1 - 101';
+    const labCode = $('new-pc-lab').value.trim();
     const seatLabel = $('new-pc-seat').value;
     const cpu = $('new-pc-cpu').value;
     const ram = $('new-pc-ram').value;
@@ -1762,11 +1819,14 @@ function bindEvents() {
     const os = $('new-pc-os').value;
 
     const validation = validateComputerForm(
-      { pcNumber, labCode, labId, seatLabel, cpu, ram, storage, os },
+      { pcNumber, labCode, seatLabel, cpu, ram, storage, os },
       state.computers,
     );
-    $('err-pc-number').hidden = !validation.errors.pcNumber;
-    $('err-pc-number').textContent = validation.errors.pcNumber ?? '';
+    $('err-pc-lab').hidden = !validation.errors.labCode;
+    $('err-pc-lab').textContent = validation.errors.labCode ?? '';
+    $('err-pc-number').hidden = !(validation.errors.pcNumber || validation.errors.pcCode);
+    $('err-pc-number').textContent =
+      validation.errors.pcNumber || validation.errors.pcCode || '';
     $('err-pc-seat').hidden = !validation.errors.seatLabel;
     $('err-pc-seat').textContent = validation.errors.seatLabel ?? '';
     $('err-pc-form').hidden = true;
@@ -1779,7 +1839,18 @@ function bindEvents() {
     btn.disabled = true;
     btn.textContent = 'Registering...';
     try {
-      await createComputer({ pcCode, qrToken, labId, seatLabel, cpu, ram, storage, os });
+      await createComputer({
+        pcCode,
+        pcNumber,
+        labCode: validation.labCode,
+        qrToken,
+        seatLabel,
+        cpu,
+        ram,
+        storage,
+        os,
+      });
+      $('new-pc-lab').value = '';
       $('new-pc-seat').value = '';
       state.showAddComputer = false;
       renderAll();
@@ -1793,8 +1864,8 @@ function bindEvents() {
     }
   });
 
-  $('asset-lab-filter').addEventListener('change', (e) => {
-    state.assetLabFilter = e.target.value === 'all' ? 'all' : Number(e.target.value);
+  $('asset-lab-filter').addEventListener('input', (e) => {
+    state.assetLabFilter = e.target.value;
     renderAdminDashboard();
   });
 
@@ -1809,8 +1880,16 @@ function bindEvents() {
       renderTechnicianWorkbench();
     });
   });
+  $('workbench-lab-filter').addEventListener('input', (e) => {
+    state.wbLabFilter = e.target.value;
+    renderTechnicianWorkbench();
+  });
   $('workbench-search').addEventListener('input', (e) => {
     state.wbSearch = e.target.value;
+    renderTechnicianWorkbench();
+  });
+  $('tech-lookup-lab-filter').addEventListener('input', (e) => {
+    state.techLookupLabFilter = e.target.value;
     renderTechnicianWorkbench();
   });
   $('wb-open-qr-btn').addEventListener('click', () => {
@@ -1997,6 +2076,9 @@ function bindEvents() {
     if (pc) {
       state.activeView = 'student:report';
       state.studentLabId = pc.labId;
+      state.studentLabInput = getLabsById().get(pc.labId)?.code ?? '';
+      const pcMatch = pc.pcCode.match(/PC(\d{2})$/i);
+      state.studentPcNumber = pcMatch ? pcMatch[1] : '';
       state.studentComputerId = pc.id;
       state.qrMessage = {
         type: 'success',

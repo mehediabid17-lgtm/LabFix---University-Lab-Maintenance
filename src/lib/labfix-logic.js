@@ -91,10 +91,10 @@ export const TECHNICIAN_ROSTER = [
 export function validateComplaintSubmission(input) {
   const errors = {};
 
-  if (!input.labId) {
-    errors.labId = 'Select a computer laboratory.';
+  if (!input.labCode?.trim() && !input.labId) {
+    errors.labId = 'Enter laboratory code / room (e.g., AB4 611).';
   }
-  if (!input.computerId) {
+  if (!input.pcNumber?.trim() && !input.computerId) {
     errors.computerId = 'Select a workstation PC number.';
   }
   if (!input.category) {
@@ -125,7 +125,7 @@ export function validateLabForm(input, existingLabs) {
   const formattedCode = code;
 
   if (!code) {
-    errors.code = 'Enter laboratory code / room (e.g., AB4-611).';
+    errors.code = 'Enter laboratory code / room (e.g., AB4 611).';
   } else if (existingLabs.some((lab) => lab.code.toUpperCase() === formattedCode.toUpperCase())) {
     errors.code = `Laboratory code ${formattedCode} already exists.`;
   }
@@ -150,18 +150,22 @@ export function validateLabForm(input, existingLabs) {
 export function validateComputerForm(input, existingComputers) {
   const errors = {};
   const pcNumber = input.pcNumber;
-  const pcCode = `${input.labCode} - PC${pcNumber}`;
+  const labCode = typeof input.labCode === 'string' ? input.labCode.trim().toUpperCase() : '';
+  const pcCode = labCode ? `${labCode} - PC${pcNumber}` : `PC${pcNumber}`;
   const qrToken = `LABFIX:${pcCode.replace(/\s+/g, '')}`;
 
+  if (!labCode && !input.labId) {
+    errors.labCode = 'Enter laboratory code / room (e.g., AB4 611).';
+  }
   if (!pcNumber) {
     errors.pcNumber = 'Select a PC number from 01 to 25.';
-  } else if (existingComputers.some((pc) => pc.pcCode.toUpperCase() === pcCode.toUpperCase())) {
+  } else if (
+    labCode &&
+    existingComputers.some((pc) => pc.pcCode.toUpperCase() === pcCode.toUpperCase())
+  ) {
     errors.pcCode = `Workstation ${pcCode} is already registered.`;
   }
 
-  if (!input.labId) {
-    errors.labId = 'Select a laboratory.';
-  }
   if (!input.seatLabel?.trim()) {
     errors.seatLabel = 'Enter seat or row location.';
   }
@@ -181,6 +185,7 @@ export function validateComputerForm(input, existingComputers) {
   return {
     valid: Object.keys(errors).length === 0,
     errors,
+    labCode,
     pcCode,
     qrToken,
   };
@@ -215,10 +220,20 @@ export function computeComputerStatusAfterComplaintChange(complaintsForComputer)
 }
 
 export function filterComplaints(complaints, filters, computersById, labsById) {
-  const query = filters.search.trim().toLowerCase();
+  const query = (filters.search || '').trim().toLowerCase();
+  const labQuery = (filters.labQuery || '').trim().toLowerCase();
 
   return complaints.filter((complaint) => {
-    if (filters.labId !== 'all' && complaint.labId !== filters.labId) return false;
+    const pc = computersById.get(complaint.computerId);
+    const lab = labsById.get(complaint.labId);
+
+    if (filters.labId && filters.labId !== 'all' && complaint.labId !== filters.labId) return false;
+    if (labQuery) {
+      const labMatch = [lab?.code ?? '', lab?.name ?? '', pc?.pcCode ?? '']
+        .join(' ')
+        .toLowerCase();
+      if (!labMatch.includes(labQuery)) return false;
+    }
     if (filters.status !== 'all' && complaint.status !== filters.status) return false;
     if (filters.priority !== 'all' && complaint.priority !== filters.priority) return false;
     if (filters.category !== 'all' && complaint.category !== filters.category) return false;
@@ -231,8 +246,6 @@ export function filterComplaints(complaints, filters, computersById, labsById) {
 
     if (!query) return true;
 
-    const pc = computersById.get(complaint.computerId);
-    const lab = labsById.get(complaint.labId);
     const haystack = [
       complaint.ticketNumber,
       complaint.title,

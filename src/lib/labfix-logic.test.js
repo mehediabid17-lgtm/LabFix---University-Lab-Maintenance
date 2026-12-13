@@ -104,6 +104,20 @@ test('validateComplaintSubmission passes when all required fields are valid', ()
 
   assert.equal(result.valid, true);
   assert.deepEqual(result.errors, {});
+
+  const textLabResult = validateComplaintSubmission({
+    labCode: 'AB4 611',
+    pcNumber: '05',
+    category: 'Hardware Malfunction',
+    priority: 'medium',
+    title: 'No display output on monitor',
+    description: 'Monitor stays blank after powering on workstation PC05 in AB4 611.',
+    reporterName: 'Mehedi Hasan Abid',
+    reporterStudentId: '251-35-118',
+  });
+
+  assert.equal(textLabResult.valid, true);
+  assert.deepEqual(textLabResult.errors, {});
 });
 
 test('resolveComputerByQrInput matches QR tokens and plain PC codes case-insensitively', () => {
@@ -174,6 +188,22 @@ test('filterComplaints filters by status, lab, and search query', () => {
     labMap,
   );
   assert.ok(searchMatches.length >= 1);
+
+  const labQueryMatches = filterComplaints(
+    SEED_COMPLAINTS,
+    {
+      search: '',
+      labId: 'all',
+      labQuery: 'AB2 - 204',
+      status: 'all',
+      priority: 'all',
+      category: 'all',
+      assignedTechnician: 'all',
+    },
+    pcMap,
+    labMap,
+  );
+  assert.ok(labQueryMatches.length >= 1);
 });
 
 test('computeLabAnalytics aggregates counts accurately across labs and categories', () => {

@@ -547,23 +547,184 @@ export async function createLaboratory(input) {
   }
 }
 
+function extractBuildingFromLabCode(labCode) {
+  const token = String(labCode || '')
+    .trim()
+    .toUpperCase()
+    .split(/[\s\-–]+/)[0];
+  return token || 'AB4';
+}
+
+function normalizePcNumber(pcNumber) {
+  const digits = String(pcNumber || '')
+    .trim()
+    .toUpperCase()
+    .replace(/^PC/i, '');
+  return digits.padStart(2, '0');
+}
+
+async function resolveLabForInput(pool, { labId, labCode }) {
+  const cleanCode = typeof labCode === 'string' ? labCode.trim().toUpperCase() : '';
+  if (!pool) {
+    if (cleanCode) {
+      let lab = memoryStore.labs.find((l) => l.code.toUpperCase() === cleanCode);
+      if (!lab) {
+        lab = {
+          id: Math.max(0, ...memoryStore.labs.map((l) => l.id)) + 1,
+          code: cleanCode,
+          name: `${cleanCode} Computer Lab`,
+          building: extractBuildingFromLabCode(cleanCode),
+          capacity: 30,
+          leadTechnicianName: 'Mehedi Hasan Abid',
+          createdAt: new Date().toISOString(),
+        };
+        memoryStore.labs.push(lab);
+      }
+      return lab;
+    }
+    return memoryStore.labs.find((l) => l.id === Number(labId)) ?? null;
+  }
+
+  if (cleanCode) {
+    const [existingRows] = await pool.execute(
+      'SELECT * FROM laboratories WHERE UPPER(code) = ? LIMIT 1',
+      [cleanCode],
+    );
+    if (existingRows[0]) {
+      return {
+        id: existingRows[0].id,
+        code: existingRows[0].code,
+        name: existingRows[0].name,
+        building: existingRows[0].building,
+      };
+    }
+    const building = extractBuildingFromLabCode(cleanCode);
+    const [insertRes] = await pool.execute(
+      `INSERT INTO laboratories (code, name, building, capacity, lead_technician_name)
+       VALUES (?, ?, ?, 30, 'Mehedi Hasan Abid')`,
+      [cleanCode, `${cleanCode} Computer Lab`, building],
+    );
+    return {
+      id: insertRes.insertId,
+      code: cleanCode,
+      name: `${cleanCode} Computer Lab`,
+      building,
+    };
+  }
+
+  const [rows] = await pool.execute('SELECT * FROM laboratories WHERE id = ? LIMIT 1', [
+    Number(labId),
+  ]);
+  return rows[0]
+    ? {
+        id: rows[0].id,
+        code: rows[0].code,
+        name: rows[0].name,
+        building: rows[0].building,
+      }
+    : null;
+}
+
+async function resolveComputerForInput(pool, lab, { computerId, pcNumber }) {
+  const hasPcNumber = typeof pcNumber === 'string' && pcNumber.trim().length > 0;
+  const paddedNum = hasPcNumber ? normalizePcNumber(pcNumber) : '';
+  const targetSuffix = paddedNum ? `PC${paddedNum}` : '';
+
+  if (!pool) {
+    if (lab && targetSuffix) {
+      let pc = memoryStore.computers.find(
+        (c) =>
+          c.labId === lab.id &&
+          (c.pcCode.toUpperCase().endsWith(targetSuffix) ||
+            c.pcCode.toUpperCase().includes(`-${targetSuffix}`) ||
+            c.pcCode.toUpperCase().includes(` ${targetSuffix}`)),
+      );
+      if (!pc) {
+        const pcCode = `${lab.code} - ${targetSuffix}`;
+        pc = {
+          id: Math.max(0, ...memoryStore.computers.map((c) => c.id)) + 1,
+          pcCode,
+          labId: lab.id,
+          seatLabel: `Row A · Seat ${paddedNum}`,
+          cpu: 'Intel Core i5-12400',
+          ram: '16 GB DDR4',
+          storage: '512 GB NVMe SSD',
+          os: 'Windows 11 Pro / Ubuntu 22.04',
+          qrToken: `LABFIX:${pcCode.replace(/\s+/g, '')}`,
+          status: 'operational',
+          createdAt: new Date().toISOString(),
+        };
+        memoryStore.computers.push(pc);
+      }
+      return pc;
+    }
+    return memoryStore.computers.find((c) => c.id === Number(computerId)) ?? null;
+  }
+
+  if (lab && targetSuffix) {
+    const [labPcs] = await pool.execute('SELECT * FROM computers WHERE lab_id = ?', [lab.id]);
+    const match = labPcs.find(
+      (c) =>
+        c.pc_code.toUpperCase().endsWith(targetSuffix) ||
+        c.pc_code.toUpperCase().includes(`-${targetSuffix}`) ||
+        c.pc_code.toUpperCase().includes(` ${targetSuffix}`),
+    );
+    if (match) {
+      return {
+        id: match.id,
+        pcCode: match.pc_code,
+        labId: match.lab_id,
+      };
+    }
+    const pcCode = `${lab.code} - ${targetSuffix}`;
+    const qrToken = `LABFIX:${pcCode.replace(/\s+/g, '')}`;
+    const [insertRes] = await pool.execute(
+      `INSERT INTO computers (pc_code, lab_id, seat_label, cpu, ram, storage, os, qr_token, status)
+       VALUES (?, ?, ?, 'Intel Core i5-12400', '16 GB DDR4', '512 GB NVMe SSD', 'Windows 11 Pro / Ubuntu 22.04', ?, 'operational')`,
+      [pcCode, lab.id, `Row A · Seat ${paddedNum}`, qrToken],
+    );
+    return {
+      id: insertRes.insertId,
+      pcCode,
+      labId: lab.id,
+    };
+  }
+
+  const [pcRows] = await pool.execute('SELECT * FROM computers WHERE id = ? LIMIT 1', [
+    Number(computerId),
+  ]);
+  return pcRows[0]
+    ? {
+        id: pcRows[0].id,
+        pcCode: pcRows[0].pc_code,
+        labId: pcRows[0].lab_id,
+      }
+    : null;
+}
+
 export async function createComputer(input) {
   const pool = getPool();
   if (!pool) {
-    const code = input.pcCode.trim().toUpperCase();
+    const lab = await resolveLabForInput(null, { labId: input.labId, labCode: input.labCode });
+    if (!lab) {
+      throw new Error('Could not find or create laboratory.');
+    }
+    const code = input.pcCode
+      ? input.pcCode.trim().toUpperCase()
+      : `${lab.code} - PC${normalizePcNumber(input.pcNumber)}`;
     if (memoryStore.computers.some((pc) => pc.pcCode.toUpperCase() === code)) {
       throw new Error('Could not register workstation. Ensure the PC code is unique.');
     }
     const computer = {
       id: Math.max(0, ...memoryStore.computers.map((pc) => pc.id)) + 1,
       pcCode: code,
-      labId: input.labId,
+      labId: lab.id,
       seatLabel: input.seatLabel.trim(),
       cpu: input.cpu.trim(),
       ram: input.ram.trim(),
       storage: input.storage.trim(),
       os: input.os.trim(),
-      qrToken: `LABFIX:${code}`,
+      qrToken: `LABFIX:${code.replace(/\s+/g, '')}`,
       status: 'operational',
       createdAt: new Date().toISOString(),
     };
@@ -573,19 +734,25 @@ export async function createComputer(input) {
 
   try {
     await ensureInitializedDatabase();
-    const code = input.pcCode.trim().toUpperCase();
+    const lab = await resolveLabForInput(pool, { labId: input.labId, labCode: input.labCode });
+    if (!lab) {
+      throw new Error('Could not find or create laboratory.');
+    }
+    const code = input.pcCode
+      ? input.pcCode.trim().toUpperCase()
+      : `${lab.code} - PC${normalizePcNumber(input.pcNumber)}`;
     const [result] = await pool.execute(
       `INSERT INTO computers (pc_code, lab_id, seat_label, cpu, ram, storage, os, qr_token, status)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         code,
-        input.labId,
+        lab.id,
         input.seatLabel.trim(),
         input.cpu.trim(),
         input.ram.trim(),
         input.storage.trim(),
         input.os.trim(),
-        `LABFIX:${code}`,
+        `LABFIX:${code.replace(/\s+/g, '')}`,
         'operational',
       ],
     );
@@ -627,15 +794,25 @@ async function syncComputerStatusFromDb(pool, computerId) {
 export async function createComplaint(input) {
   const pool = getPool();
   if (!pool) {
+    const lab = await resolveLabForInput(null, { labId: input.labId, labCode: input.labCode });
+    if (!lab) {
+      throw new Error('Laboratory could not be resolved.');
+    }
+    const pcRow = await resolveComputerForInput(null, lab, {
+      computerId: input.computerId,
+      pcNumber: input.pcNumber,
+    });
+    if (!pcRow) {
+      throw new Error('Workstation could not be resolved.');
+    }
     const nextId = Math.max(0, ...memoryStore.complaints.map((c) => c.id)) + 1;
     const ticketNumber = `LF-${1000 + nextId}`;
-    const pcRow = memoryStore.computers.find((pc) => pc.id === input.computerId);
     const nowIso = new Date().toISOString();
     const created = {
       id: nextId,
       ticketNumber,
-      computerId: input.computerId,
-      labId: input.labId,
+      computerId: pcRow.id,
+      labId: lab.id,
       reporterUid: input.reporterUid,
       reporterName: input.reporterName.trim(),
       reporterStudentId: input.reporterStudentId.trim(),
@@ -656,17 +833,15 @@ export async function createComplaint(input) {
           authorName: input.reporterName.trim(),
           authorRole: 'student',
           actionType: 'reported',
-          message: `Issue submitted via Student Portal for ${pcRow?.pcCode ?? 'workstation'}.`,
+          message: `Issue submitted via Student Portal for ${pcRow.pcCode}.`,
           createdAt: nowIso,
         },
       ],
     };
     memoryStore.complaints.unshift(created);
-    if (pcRow) {
-      pcRow.status = computeComputerStatusAfterComplaintChange(
-        memoryStore.complaints.filter((c) => c.computerId === pcRow.id),
-      );
-    }
+    pcRow.status = computeComputerStatusAfterComplaintChange(
+      memoryStore.complaints.filter((c) => c.computerId === pcRow.id),
+    );
     memoryStore.notifications.unshift({
       id: Date.now(),
       recipientRole: 'admin',
@@ -674,7 +849,7 @@ export async function createComplaint(input) {
       complaintId: created.id,
       ticketNumber: created.ticketNumber,
       title: `New ${created.priority} complaint`,
-      message: `${pcRow?.pcCode ?? 'Workstation'}: ${created.title}`,
+      message: `${pcRow.pcCode}: ${created.title}`,
       isRead: false,
       createdAt: nowIso,
     });
@@ -683,14 +858,21 @@ export async function createComplaint(input) {
 
   try {
     await ensureInitializedDatabase();
+    const lab = await resolveLabForInput(pool, { labId: input.labId, labCode: input.labCode });
+    if (!lab) {
+      throw new Error('Laboratory could not be resolved.');
+    }
+    const pcRow = await resolveComputerForInput(pool, lab, {
+      computerId: input.computerId,
+      pcNumber: input.pcNumber,
+    });
+    if (!pcRow) {
+      throw new Error('Workstation could not be resolved.');
+    }
+
     const [countRows] = await pool.query('SELECT COUNT(*) AS total FROM complaints');
     const nextNum = 1001 + Number(countRows[0]?.total ?? 0);
     const ticketNumber = `LF-${nextNum}`;
-
-    const [pcRows] = await pool.execute('SELECT * FROM computers WHERE id = ? LIMIT 1', [
-      input.computerId,
-    ]);
-    const pcRow = pcRows[0];
 
     const [result] = await pool.execute(
       `INSERT INTO complaints (
@@ -699,8 +881,8 @@ export async function createComplaint(input) {
        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
       [
         ticketNumber,
-        input.computerId,
-        input.labId,
+        pcRow.id,
+        lab.id,
         input.reporterUid,
         input.reporterName.trim(),
         input.reporterStudentId.trim(),
@@ -718,11 +900,11 @@ export async function createComplaint(input) {
       [
         complaintId,
         input.reporterName.trim(),
-        `Issue submitted via Student Portal for ${pcRow?.pc_code ?? 'workstation'}.`,
+        `Issue submitted via Student Portal for ${pcRow.pcCode}.`,
       ],
     );
 
-    await syncComputerStatusFromDb(pool, input.computerId);
+    await syncComputerStatusFromDb(pool, pcRow.id);
 
     await pool.execute(
       `INSERT INTO notifications (recipient_role, recipient_uid, complaint_id, ticket_number, title, message, is_read)
@@ -731,7 +913,7 @@ export async function createComplaint(input) {
         complaintId,
         ticketNumber,
         `New ${input.priority} complaint`,
-        `${pcRow?.pc_code ?? 'Workstation'}: ${input.title.trim()}`,
+        `${pcRow.pcCode}: ${input.title.trim()}`,
       ],
     );
 
